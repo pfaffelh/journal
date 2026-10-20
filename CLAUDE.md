@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build & test
 
-This is a Lean 4 project pinned to `leanprover/lean4:v4.33.1` with mathlib `v4.33.1`.
+This is a Lean 4 project pinned to `leanprover/lean4:v4.34.1` with mathlib `v4.34.1`.
 
 - `lake build` — build all targets (default targets are `Journal` lib and `journal` exe).
 - `lake build Journal.Notes.DiscreteMeasure.Binomial` — build a single module (CI is the only test harness; module success = "passing").
@@ -23,6 +23,7 @@ The mathematical content lives under `Journal/Notes/`. Two layers coexist:
    Module dependency order inside `DiscreteMeasure/`:
    ```
    Basic → Monad → Sequence → Bernoulli → Binomial / Multinomial / Hypergeometric / Uniform
+   Binomial → Thinning   (sums of binomials, thinning)
    ```
    `Monad.lean` defines `map`, `pure`, `bind`, `join`, `seq` and gives the `LawfulMonad` and `ULiftable` instances. `Sequence.lean` builds `iidSequence` on top. The distribution files (`Bernoulli`, `Binomial`, `Multinomial`, …) are then constructed monadically and proved equivalent to closed-form descriptions (e.g. `binom_formula`).
 
