@@ -79,7 +79,8 @@ lemma map_toMeasure
   apply @Measure.ext _ _
   intro s hs
   rw [toMeasure, @Measure.map_sum (hf := AEMeasurable.of_discrete)]
-  simp_rw [Measure.map_smul, Measure.map_dirac]
+  -- (`Measure.map_smul` and `Measure.map_dirac'` now ask for measurability; here it is discrete)
+  simp only [Measure.map_smul, AEMeasurable.of_discrete, Measure.map_dirac', Measurable.of_discrete]
   rfl
 
 lemma map_map (μ : DiscreteMeasure α) (g : α → β) (h : β → γ) : (μ.map g).map h = μ.map (h ∘ g) := by
@@ -134,7 +135,7 @@ theorem hasSum_map {μ : DiscreteMeasure α} (hμ : HasSum μ.weight 1) (f : α 
   haveI : IsProbabilityMeasure μ.toMeasure := by exact isProbabilityMeasure_iff_hasSum.mpr hμ
   rw [← isProbabilityMeasure_iff_hasSum]
   rw [map_coe (hf := Measurable.of_discrete)]
-  apply isProbabilityMeasure_map (hf := AEMeasurable.of_discrete)
+  infer_instance
 
 theorem isProbabilityMeasure_map_toMeasure [MeasurableSpace β] [MeasurableSingletonClass β] (μ : DiscreteMeasure α)  (hμ : HasSum μ.weight 1) (f : α → β)  : IsProbabilityMeasure (μ.map f).toMeasure := by
   exact isProbabilityMeasure_iff_hasSum.mpr (hasSum_map hμ f)
@@ -235,23 +236,18 @@ lemma join_coe [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpa
   apply tsum_congr (fun μ ↦ ?_)
   rw [ENNReal.tsum_mul_left, toMeasure_apply_eq_tsum_subtype (hs := hs)]
 
--- #34239
+-- #34239 (now in Mathlib, as `MeasureTheory.Measure.join_sum`)
 -- join commutes with sum
--- This goes to MeasureTheory.Measure
 lemma Measure.join_sum {α : Type u_1} {mα : MeasurableSpace α} {ι : Type u_7} (m : ι → Measure (Measure α)) :
-(sum m).join = sum fun (i : ι) ↦ (m i).join := by
-  simp_rw [Measure.join, lintegral_sum_measure]
-  ext s hs
-  rw [ofMeasurable_apply s hs, Measure.sum_apply _ hs]
-  apply tsum_congr (fun i ↦ ?_)
-  rw [ofMeasurable_apply s hs]
+(sum m).join = sum fun (i : ι) ↦ (m i).join :=
+  MeasureTheory.Measure.join_sum m
 
 lemma join_toMeasure [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace (DiscreteMeasure α)] [MeasurableSingletonClass (DiscreteMeasure α)] (h : Measurable (@toMeasure α _)) (m : DiscreteMeasure (DiscreteMeasure α)) : m.join.toMeasure = sum (fun μ  ↦ m μ • μ.toMeasure) := by
   apply Measure.ext
   intro s hs
   rw [join_coe (h := h), toMeasure, Measure.map_sum (hf := h.aemeasurable), Measure.join_sum, Measure.sum_apply (hs := by measurability), Measure.sum_apply (hs := by measurability)]
   apply tsum_congr (fun μ ↦ ?_)
-  rw [Measure.smul_apply, Measure.map_smul, Measure.join_smul, Measure.smul_apply, smul_eq_mul, smul_eq_mul]
+  rw [Measure.smul_apply, Measure.map_smul (hf := h.aemeasurable), Measure.join_smul, Measure.smul_apply, smul_eq_mul, smul_eq_mul]
   have hd : Measure.map toMeasure (dirac μ) = dirac (toMeasure μ) := by
     ext t ht; rw [Measure.map_apply h ht, Measure.dirac_apply' _ ht, Measure.dirac_apply' _ (h ht)]
     rfl
@@ -306,21 +302,19 @@ lemma bind_coe [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpa
 open Measure in
 theorem isProbabilityMeasure_bind [MeasurableSpace α] [MeasurableSpace β] {m : Measure α} [IsProbabilityMeasure m] {f : α → Measure β} (hf₀ : AEMeasurable f m) (hf₁ : ∀ᵐ μ ∂m, IsProbabilityMeasure (f μ)) : IsProbabilityMeasure (m.bind f) := by
   simp [Measure.bind]
-  apply @isProbabilityMeasure_join _ _ _ (isProbabilityMeasure_map hf₀) ((ae_map_iff hf₀ ProbabilityMeasure.measurableSet_isProbabilityMeasure).mpr hf₁)
+  apply @isProbabilityMeasure_join _ _ _ inferInstance ((ae_map_iff hf₀ ProbabilityMeasure.measurableSet_isProbabilityMeasure).mpr hf₁)
 
--- #34239
+-- #34239 (now in Mathlib, as `MeasureTheory.Measure.bind_sum`)
 -- bind commutes with sum
--- This goes to MeasureTheory.Measure
 lemma Measure.bind_sum {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {ι : Type u_7} (m : ι → Measure α) (f : α → Measure β) (h : AEMeasurable f (sum fun i => m i)) :
-  (sum fun (i : ι) ↦ m i).bind f = sum fun (i : ι) ↦ (m i).bind f := by
-  simp_rw [Measure.bind, Measure.map_sum h, Measure.join_sum]
+  (sum fun (i : ι) ↦ m i).bind f = sum fun (i : ι) ↦ (m i).bind f :=
+  MeasureTheory.Measure.bind_sum m f h
 
--- #34239
+-- #34239 (now in Mathlib, as `MeasureTheory.Measure.bind_smul`, which asks for measurability)
 -- scalar multiplication commutes with bind
--- This goes to MeasureTheory.Measure
-lemma Measure.bind_smul {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {R : Type u_4} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (m : Measure α) (f : α → Measure β) :
-  (c • m).bind f = c • (m.bind f) := by
-  simp_rw [Measure.bind, Measure.map_smul, Measure.join_smul]
+lemma Measure.bind_smul {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {R : Type u_4} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (m : Measure α) (f : α → Measure β) (hf : AEMeasurable f m) :
+  (c • m).bind f = c • (m.bind f) :=
+  MeasureTheory.Measure.bind_smul c m hf
 
 
 lemma bind_toMeasure [MeasurableSpace β] [MeasurableSingletonClass β]
@@ -331,7 +325,8 @@ lemma bind_toMeasure [MeasurableSpace β] [MeasurableSingletonClass β]
   apply Measure.ext
   intro s _
   rw [bind_toMeasure_apply_eq_toMeasure (htoβ := by measurability) (hg := by measurability), toMeasure, Measure.bind_sum (h := AEMeasurable.of_discrete), Measure.sum_apply (hs := by measurability), Measure.sum_apply (hs := by measurability)]
-  simp_rw [Measure.bind_smul, Measure.dirac_bind (f := toMeasure ∘ g) (hf := by measurability)]
+  simp only [Measure.bind_smul, AEMeasurable.of_discrete]
+  simp_rw [Measure.dirac_bind (f := toMeasure ∘ g) (hf := by measurability)]
   rfl
 
 lemma bind_toMeasure_apply [MeasurableSpace β] [MeasurableSingletonClass β] (μ : DiscreteMeasure α) (g : α → DiscreteMeasure β)  (s : Set β) (hs : MeasurableSet s): (μ.bind g).toMeasure s = ∑' (a : α), μ a * (g a).toMeasure s := by
