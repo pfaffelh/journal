@@ -253,7 +253,7 @@ theorem apply_pos_iff (w : DiscreteMeasure α) (a : α) : 0 < w a ↔ a ∈ w.we
 -- #34138
 lemma toMeasure_apply' [MeasurableSpace α] (μ : DiscreteMeasure α) {s : Set α}
     (hs : MeasurableSet s) : μ.toMeasure s = ∑' (a : α), (μ.weight a) • dirac a s := by
-  rw [toMeasure, sum_apply (hs := hs)]
+  rw [toMeasure, Measure.sum_apply (hs := hs)]
   simp_rw [Measure.smul_apply]
 
 -- #34138

@@ -101,7 +101,7 @@ lemma map_apply [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSp
 
 lemma map_toMeasure_apply_eq_tsum_mul [MeasurableSpace β] [MeasurableSingletonClass β] (μ : DiscreteMeasure α) (g : α → β) (s : Set β) (hs : MeasurableSet s): (μ.map g).toMeasure s = ∑' (a : α), μ a * s.indicator 1 (g a) := by
   rw [map_toMeasure]
-  rw [sum_apply (hs := hs)]
+  rw [Measure.sum_apply (hs := hs)]
   simp_rw [Measure.smul_apply, dirac_apply' _ hs, smul_eq_mul]
 
 lemma map_apply_eq_tsum_mul (μ : DiscreteMeasure α) (g : α → β) (x : β) : μ.map g x = ∑' (a : α), μ a * ({x} : Set β).indicator 1 (g a) := by
@@ -110,8 +110,8 @@ lemma map_apply_eq_tsum_mul (μ : DiscreteMeasure α) (g : α → β) (x : β) :
   apply tsum_congr (fun b ↦ by rfl)
 
 lemma map_apply_eq_tsum [MeasurableSpace β] [MeasurableSingletonClass β] (μ : DiscreteMeasure α) (g : α → β) (s : Set β) (hs : MeasurableSet s): (μ.map g).toMeasure s = ∑' (a : α), (g⁻¹' s).indicator μ a := by
-  simp_rw [map_toMeasure, sum_apply (hs := hs), Measure.smul_apply, dirac_apply' (hs := hs), smul_eq_mul]
-  exact tsum_congr (fun b ↦ Set.indicator.mul_indicator_eq μ (fun b => s (g b)) b)
+  simp_rw [map_toMeasure, Measure.sum_apply (hs := hs), Measure.smul_apply, dirac_apply' (hs := hs), smul_eq_mul]
+  exact tsum_congr (fun b ↦ Set.indicator.mul_indicator_eq μ (g ⁻¹' s) b)
 
 lemma map_toMeasure_apply_eq_tsum_subtype [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β] [MeasurableSingletonClass β] (μ : DiscreteMeasure α) (g : α → β) (hg : Measurable g) (s : Set β) (hs : MeasurableSet s): (μ.map g).toMeasure s = ∑' (b : s), μ.toMeasure (g⁻¹' {b.val}) := by
   rw [toMeasure_apply_eq_tsum_subtype (hs := hs)]

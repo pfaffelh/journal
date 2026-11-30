@@ -322,7 +322,7 @@ noncomputable def toMeasure' (w : MassFunction α) (mα : MeasurableSpace α) : 
 -- #34138
 lemma toMeasure_trim_eq_toMeasure' (w : MassFunction α) [mα : MeasurableSpace α] : (w.toMeasure).trim (le_top) = w.toMeasure' mα := by
   ext s hs
-  rw [trim_measurableSet_eq _ hs, toMeasure, toMeasure', sum_apply, sum_apply]
+  rw [trim_measurableSet_eq _ hs, toMeasure, toMeasure', Measure.sum_apply, Measure.sum_apply]
   simp_rw [Measure.smul_apply]
   · apply tsum_congr fun b ↦ ?_
     congr 1
@@ -606,12 +606,12 @@ lemma map_coe (μ : MassFunction α) (f : α → β) : (μ.map f : MassFunction 
   intro hs
   exact (toMeasure_additive _ _ (Set.PairwiseDisjoint.fiber_subtype s)).symm
 
-lemma map_toMeasure' (μ : MassFunction α) (g : α → β)  : (μ.map g).toMeasure = sum (m0 := ⊤) (fun a ↦ μ a • (@dirac β ⊤ (g a))) := by
+lemma map_toMeasure' (μ : MassFunction α) (g : α → β)  : (μ.map g).toMeasure = sum (mα := ⊤) (fun a ↦ μ a • (@dirac β ⊤ (g a))) := by
   rw [map_coe]
   apply @Measure.ext _ ⊤
   intro s hs
   rw [toMeasure, @Measure.map_sum]
-  simp_rw [Measure.map_smul, @Measure.map_dirac' α β ⊤ ⊤ g (by measurability)]
+  simp only [Measure.map_smul, AEMeasurable.of_discrete, @Measure.map_dirac' α β ⊤ ⊤ g (by measurability)]
   apply @AEMeasurable.of_discrete α β ⊤ ⊤
 
 lemma map_map (μ : MassFunction α) (g : α → β) (h : β → γ) : (μ.map g).map h = μ.map (h ∘ g) := by
@@ -636,10 +636,10 @@ lemma map_apply₂ (μ : MassFunction α) (g : α → β) (x : β) : μ.map g x 
 
 lemma map_toMeasure_apply₂ (μ : MassFunction α) (g : α → β) (s : Set β) : (μ.map g).toMeasure s = ∑' (a : α), (g⁻¹' s).indicator μ a := by
   rw [map_toMeasure']
-  simp only [MeasurableSpace.measurableSet_top, sum_apply, Measure.smul_apply, dirac_apply',
+  simp only [MeasurableSpace.measurableSet_top, Measure.sum_apply, Measure.smul_apply, dirac_apply',
     smul_eq_mul]
   apply tsum_congr (fun b ↦ ?_)
-  exact Set.indicator.mul_indicator_eq μ (fun b => s (g b)) b
+  exact Set.indicator.mul_indicator_eq μ (g ⁻¹' s) b
 
 lemma map_toMeasure_apply₃ (μ : MassFunction α) (g : α → β) (s : Set β) : (μ.map g).toMeasure s = ∑' (b : s), μ.toMeasure (g⁻¹' {b.val}) := by
   rw [toMeasure_apply₂]
@@ -654,8 +654,7 @@ theorem id_map (μ : MassFunction α) :
 
 theorem isProbabilityMeasure_map_toMeasure (μ : MassFunction α) [hμ : IsProbabilityMeasure μ.toMeasure] (f : α → β) : IsProbabilityMeasure (μ.map f).toMeasure := by
   rw [map_coe]
-  exact @isProbabilityMeasure_map _ _ ⊤ ⊤ μ.toMeasure _ f
-    <| @AEMeasurable.of_discrete _ _ ⊤ ⊤ _ _ _
+  infer_instance
 
 end map
 
@@ -711,7 +710,7 @@ lemma join_toMeasure (m : MassFunction (MassFunction α)) : m.join.toMeasure = s
   rw [join_coe, toMeasure, Measure.map_sum (hf := AEMeasurable.of_discrete), Measure.join_sum, Measure.sum_apply (hs := by measurability), Measure.sum_apply (hs := by measurability)]
   apply tsum_congr (fun μ ↦ ?_)
   rw [Measure.smul_apply, Measure.map_smul, Measure.join_smul, Measure.smul_apply, smul_eq_mul, smul_eq_mul, Measure.map_dirac', Measure.join_dirac]
-  measurability
+  all_goals first | measurability | exact AEMeasurable.of_discrete
 
 lemma join_toMeasure_apply (m : MassFunction (MassFunction α)) (s : Set α) : m.join.toMeasure s = ∑' (μ : MassFunction α), m μ * μ.toMeasure s := by
   simp only [join_toMeasure]
@@ -732,7 +731,7 @@ lemma ae_iff_support (P : α → Prop) (μ : MassFunction α) : (∀ᵐ x ∂μ.
 
 lemma isProbabilityMeasure_join_toMeasure (m : MassFunction (MassFunction α)) (hm : IsProbabilityMeasure m.toMeasure) (hμ : ∀ μ, m μ ≠ 0 → IsProbabilityMeasure μ.toMeasure) : IsProbabilityMeasure (m.join).toMeasure := by
   rw [join_coe]
-  apply @isProbabilityMeasure_join α ⊤ _ (isProbabilityMeasure_map AEMeasurable.of_discrete)
+  apply @isProbabilityMeasure_join α ⊤ _ inferInstance
   simp_rw [← mem_support_iff, ← ae_iff_support] at hμ
   exact (ae_map_iff AEMeasurable.of_discrete (@MeasureTheory.ProbabilityMeasure.measurableSet_isProbabilityMeasure _ ⊤)).mpr hμ
 
@@ -761,7 +760,7 @@ lemma bind_coe (μ : MassFunction α) (g : α → MassFunction β)  : (μ.bind g
 open Measure in
 theorem isProbabilityMeasure_bind [MeasurableSpace α] [MeasurableSpace β] {m : Measure α} [IsProbabilityMeasure m] {f : α → Measure β} (hf₀ : AEMeasurable f m) (hf₁ : ∀ᵐ μ ∂m, IsProbabilityMeasure (f μ)) : IsProbabilityMeasure (m.bind f) := by
   simp [Measure.bind]
-  apply @isProbabilityMeasure_join _ _ _ (isProbabilityMeasure_map hf₀) ((ae_map_iff hf₀ ProbabilityMeasure.measurableSet_isProbabilityMeasure).mpr hf₁)
+  apply @isProbabilityMeasure_join _ _ _ inferInstance ((ae_map_iff hf₀ ProbabilityMeasure.measurableSet_isProbabilityMeasure).mpr hf₁)
 
 -- #34239
 -- bind commutes with sum
@@ -773,15 +772,16 @@ lemma Measure.bind_sum {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α
 -- #34239
 -- scalar multiplication commutes with bind
 -- This goes to MeasureTheory.Measure
-lemma Measure.bind_smul {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {R : Type u_4} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (m : Measure α) (f : α → Measure β) :
-  (c • m).bind f = c • (m.bind f) := by
-  simp_rw [Measure.bind, Measure.map_smul, Measure.join_smul]
+lemma Measure.bind_smul {α : Type u_1} {β : Type u_2} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {R : Type u_4} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (m : Measure α) {f : α → Measure β} (hf : AEMeasurable f m) :
+  (c • m).bind f = c • (m.bind f) :=
+  MeasureTheory.Measure.bind_smul c m hf
 
 lemma bind_toMeasure (μ : MassFunction α) (g : α → MassFunction β) : (μ.bind g).toMeasure  = sum (fun a ↦ (μ a) • (g a).toMeasure) := by
   apply @Measure.ext _ ⊤
   intro s _
   rw [bind_toMeasure_apply_eq_toMeasure, toMeasure, Measure.bind_sum (h := AEMeasurable.of_discrete), Measure.sum_apply (hs := by measurability), Measure.sum_apply (hs := by measurability)]
-  simp_rw [Measure.bind_smul, Measure.dirac_bind (f := toMeasure ∘ g) (hf := @Measurable.of_discrete _ _ ⊤ _ _ _)]
+  simp only [Measure.bind_smul, AEMeasurable.of_discrete]
+  simp_rw [Measure.dirac_bind (f := toMeasure ∘ g) (hf := @Measurable.of_discrete _ _ ⊤ _ _ _)]
   rfl
 
 lemma bind_toMeasure_apply (μ : MassFunction α) (g : α → MassFunction β) (s : Set β) : (μ.bind g).toMeasure s = ∑' (a : α), μ a * (g a).toMeasure s := by
