@@ -21,8 +21,10 @@ This file ports `Journal/Notes/DiscreteMeasure/` from the type `DiscreteMeasure 
 
 ## Contents
 
-* Monad laws; `discreteMeasure p x := sum fun i => p i • dirac (x i)` with normal form
-  `discreteMeasure_eq_id` and extensionality `discreteMeasure_eq_iff`.
+* Monad laws; `discreteMeasure w := sum fun a => w a • dirac a`; the general form
+  `sum fun i => w i • dirac (x i)` is the pushforward `(discreteMeasure w).map x`
+  (`map_discreteMeasure`, `discreteMeasure_bind_dirac`); `IsDiscreteMeasure`; bridges to
+  Mathlib's `poissonMeasure`, `geometricMeasure`, `uniformOfFinset`.
 * Bernoulli: `coin p := bernoulliMeasure true false p` (Mathlib), `coin_not`,
   `twoCoins_and_eq_coin`, `twoCoins_or_eq_coin`, `sequence_coin`.
 * `sequence`, `iidSequence` and their point masses. `List α` has no `MeasurableSpace` instance in
@@ -173,86 +175,109 @@ end apply
 
 section discreteMeasure
 
-variable {ι κ : Type*}
+/-- The discrete measure with weights `weight`. The general form `sum fun i ↦ w i • dirac (x i)`
+is the pushforward `(discreteMeasure w).map x`, see `map_discreteMeasure`. -/
+noncomputable def discreteMeasure (weight : α → ℝ≥0∞) : Measure α :=
+  sum fun a => weight a • dirac a
 
-/-- The discrete measure putting mass `p i` at `x i` (David Ledvinka's suggestion). Different
-`(p, x)` can give the same measure (re-indexing, splitting mass among `i` with equal `x i`, adding
-zero weights); `discreteMeasure_eq_id` gives a normal form with `x = id`, and
-`discreteMeasure_eq_iff` is the resulting extensionality. -/
-noncomputable def discreteMeasure (p : ι → ℝ≥0∞) (x : ι → α) : Measure α :=
-  sum fun i => p i • dirac (x i)
-
-lemma discreteMeasure_apply (p : ι → ℝ≥0∞) (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
-    discreteMeasure p x s = ∑' i, (x ⁻¹' s).indicator p i := by
+lemma discreteMeasure_apply (w : α → ℝ≥0∞) {s : Set α} (hs : MeasurableSet s) :
+    discreteMeasure w s = ∑' a, s.indicator w a := by
   rw [discreteMeasure, Measure.sum_apply _ hs]
-  refine tsum_congr fun i => ?_
+  refine tsum_congr fun a => ?_
   simp only [smul_apply, dirac_apply' _ hs, smul_eq_mul]
-  by_cases h : x i ∈ s <;> simp [h]
+  by_cases h : a ∈ s <;> simp [h]
 
-lemma discreteMeasure_univ (p : ι → ℝ≥0∞) (x : ι → α) :
-    discreteMeasure p x Set.univ = ∑' i, p i := by
-  simp [discreteMeasure_apply _ _ .univ]
+lemma discreteMeasure_univ (w : α → ℝ≥0∞) : discreteMeasure w Set.univ = ∑' a, w a := by
+  simp [discreteMeasure_apply _ .univ]
 
-lemma isProbabilityMeasure_discreteMeasure_iff (p : ι → ℝ≥0∞) (x : ι → α) :
-    IsProbabilityMeasure (discreteMeasure p x) ↔ ∑' i, p i = 1 := by
+lemma isProbabilityMeasure_discreteMeasure_iff (w : α → ℝ≥0∞) :
+    IsProbabilityMeasure (discreteMeasure w) ↔ ∑' a, w a = 1 := by
   rw [isProbabilityMeasure_iff, discreteMeasure_univ]
 
-/-- Normal form: collect the weights of all `i` with `x i = a`. No assumption on `α`. -/
-lemma discreteMeasure_eq_id (p : ι → ℝ≥0∞) (x : ι → α) :
-    discreteMeasure p x = discreteMeasure (fun a => ∑' i, (x ⁻¹' {a}).indicator p i) id := by
-  ext s hs
-  simp only [discreteMeasure, Measure.sum_apply _ hs, smul_apply, dirac_apply' _ hs, smul_eq_mul,
-    id]
-  simp_rw [← ENNReal.tsum_mul_right]
-  rw [tsum_comm]
-  refine tsum_congr fun i => ?_
-  rw [tsum_eq_single (x i)]
-  · simp
-  · intro a ha; simp [Ne.symm ha]
-
-lemma map_discreteMeasure {β : Type*} [MeasurableSpace β] (p : ι → ℝ≥0∞) (x : ι → α)
-    {f : α → β} (hf : Measurable f) :
-    (discreteMeasure p x).map f = discreteMeasure p (f ∘ x) := by
-  rw [discreteMeasure, map_sum hf.aemeasurable]
+/-- The general form `sum fun i ↦ w i • dirac (x i)` is a pushforward. -/
+lemma map_discreteMeasure {ι : Type*} [MeasurableSpace ι] (w : ι → ℝ≥0∞) {x : ι → α}
+    (hx : Measurable x) : (discreteMeasure w).map x = sum fun i => w i • dirac (x i) := by
+  rw [discreteMeasure, map_sum hx.aemeasurable]
   refine congrArg _ (funext fun i => ?_)
-  rw [Measure.map_smul _ hf.aemeasurable, map_dirac' hf]
-  rfl
+  rw [Measure.map_smul _ hx.aemeasurable, map_dirac' hx]
+
+/-- ... and monadically: draw `i`, return `x i`. (`do_rand` needs `ι` and `α` in the same
+universe, like `do` for a `Monad`; hence the explicit `bind` here.) -/
+lemma discreteMeasure_bind_dirac {ι : Type*} [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
+    (w : ι → ℝ≥0∞) (x : ι → α) :
+    (discreteMeasure w).bind (fun i => dirac (x i)) = sum fun i => w i • dirac (x i) := by
+  rw [bind_dirac', map_discreteMeasure _ .of_discrete]
+
+lemma bind_discreteMeasure [DiscreteMeasurableSpace α] (w : α → ℝ≥0∞) (f : α → Measure β) :
+    (discreteMeasure w).bind f = sum fun a => w a • f a := by
+  rw [discreteMeasure, bind_sum _ _ .of_discrete]
+  refine congrArg _ (funext fun a => ?_)
+  rw [bind_smul _ _ .of_discrete, dirac_bind']
+
+/-- A `Finset`-sum of diracs is a discrete measure. -/
+lemma finset_sum_smul_dirac (s : Finset α) (w : α → ℝ≥0∞) :
+    ∑ a ∈ s, w a • dirac a = discreteMeasure ((s : Set α).indicator w) := by
+  classical
+  ext t ht
+  rw [discreteMeasure_apply _ ht, FunLike.coe_sum, Finset.sum_apply, Set.indicator_indicator,
+    tsum_eq_sum (s := s) (fun b hb => by simp [hb])]
+  refine Finset.sum_congr rfl fun a ha => ?_
+  by_cases h : a ∈ t <;> simp [dirac_apply' _ ht, h, ha]
 
 variable [MeasurableSingletonClass α]
 
-lemma discreteMeasure_apply_singleton (p : ι → ℝ≥0∞) (x : ι → α) (a : α) :
-    discreteMeasure p x {a} = ∑' i, (x ⁻¹' {a}).indicator p i :=
-  discreteMeasure_apply p x (measurableSet_singleton a)
-
 @[simp]
-lemma discreteMeasure_id_apply_singleton (p : α → ℝ≥0∞) (a : α) :
-    discreteMeasure p id {a} = p a :=
+lemma discreteMeasure_apply_singleton (w : α → ℝ≥0∞) (a : α) : discreteMeasure w {a} = w a :=
   sum_smul_dirac_singleton
 
-/-- With `x = id`, the weights are determined by the measure. Without
-`MeasurableSingletonClass` this fails (e.g. `dirac true = dirac false` for `⊥` on `Bool`). -/
-lemma discreteMeasure_id_inj {p q : α → ℝ≥0∞} :
-    discreteMeasure p id = discreteMeasure q id ↔ p = q := by
+/-- The weights are determined by the measure. Without `MeasurableSingletonClass` this fails
+(e.g. `dirac true = dirac false` for `⊥` on `Bool`). -/
+lemma discreteMeasure_inj {w v : α → ℝ≥0∞} : discreteMeasure w = discreteMeasure v ↔ w = v := by
   refine ⟨fun h => funext fun a => ?_, fun h => h ▸ rfl⟩
   simpa using congrArg (· {a}) h
 
-/-- Extensionality for discrete measures: compare the collected weights. -/
-lemma discreteMeasure_eq_iff (p : ι → ℝ≥0∞) (x : ι → α) (q : κ → ℝ≥0∞) (y : κ → α) :
-    discreteMeasure p x = discreteMeasure q y ↔
-      ∀ a, ∑' i, (x ⁻¹' {a}).indicator p i = ∑' j, (y ⁻¹' {a}).indicator q j := by
-  rw [discreteMeasure_eq_id p x, discreteMeasure_eq_id q y, discreteMeasure_id_inj, funext_iff]
-
 /-- On a countable space, every measure is discrete. -/
 @[simp]
-lemma discreteMeasure_self [Countable α] (μ : Measure α) :
-    discreteMeasure (fun a => μ {a}) id = μ :=
+lemma discreteMeasure_self [Countable α] (μ : Measure α) : discreteMeasure (fun a => μ {a}) = μ :=
   sum_smul_dirac μ
 
-lemma lintegral_discreteMeasure (p : ι → ℝ≥0∞) (x : ι → α) (f : α → ℝ≥0∞) :
-    ∫⁻ a, f a ∂discreteMeasure p x = ∑' i, p i * f (x i) := by
+lemma lintegral_discreteMeasure (w : α → ℝ≥0∞) (f : α → ℝ≥0∞) :
+    ∫⁻ a, f a ∂discreteMeasure w = ∑' a, w a * f a := by
   simp [discreteMeasure, lintegral_sum_measure]
 
+/-- David Ledvinka's class. With `MeasurableSingletonClass`, the weights are `μ {a}`. -/
+class IsDiscreteMeasure (μ : Measure α) : Prop where
+  exists_eq_discreteMeasure : ∃ w : α → ℝ≥0∞, μ = discreteMeasure w
+
+lemma IsDiscreteMeasure.eq {μ : Measure α} [IsDiscreteMeasure μ] :
+    discreteMeasure (fun a => μ {a}) = μ := by
+  obtain ⟨w, rfl⟩ := IsDiscreteMeasure.exists_eq_discreteMeasure (μ := μ)
+  simp
+
+instance (w : α → ℝ≥0∞) : IsDiscreteMeasure (discreteMeasure w) := ⟨⟨w, rfl⟩⟩
+
+instance [Countable α] (μ : Measure α) : IsDiscreteMeasure μ := ⟨⟨_, (discreteMeasure_self μ).symm⟩⟩
+
 end discreteMeasure
+
+/-! ### Mathlib's distributions as `discreteMeasure` -/
+
+section bridges
+
+lemma _root_.ProbabilityTheory.poissonMeasure_eq_discreteMeasure (r : ℝ≥0) :
+    poissonMeasure r =
+      discreteMeasure fun n => ENNReal.ofReal (Real.exp (-r) * r ^ n / n.factorial) := rfl
+
+lemma _root_.ProbabilityTheory.geometricMeasure_eq_discreteMeasure {p : I} (hp : p ≠ 0) :
+    geometricMeasure p = discreteMeasure fun n => ENNReal.ofReal ((1 - p) ^ n * p) :=
+  geometricMeasure_eq hp
+
+lemma uniformOfFinset_eq_discreteMeasure (s : Finset α) :
+    uniformOfFinset s = discreteMeasure ((s : Set α).indicator fun _ => (s.card : ℝ≥0∞)⁻¹) :=
+  finset_sum_smul_dirac s _
+
+end bridges
+
 
 end MeasureTheory.Measure
 
