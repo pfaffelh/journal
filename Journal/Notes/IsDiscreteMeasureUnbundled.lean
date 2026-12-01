@@ -569,4 +569,73 @@ example : IsDiscreteMeasure ((gaussianReal 0 1).map fun x : ℝ ↦ (⌊x⌋ : �
 
 end examples
 
+/-! ## Indicators: the law of a two-valued random variable is Bernoulli -/
+
+section indicator
+
+open unitInterval
+
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+
+/-- The law of a random variable with countably many values (measurable points) is discrete and
+s-finite, for *every* measure `μ` (`μ` itself need be neither discrete nor s-finite). -/
+lemma isDiscreteMeasure_map_of_countable_range {g : Ω → β} (hg : AEMeasurable g μ)
+    (hc : (range g).Countable) (hm : ∀ b ∈ range g, MeasurableSet ({b} : Set β)) :
+    IsDiscreteMeasure (μ.map g) ∧ SFinite (μ.map g) := by
+  have h0 : μ.map g (range g)ᶜ = 0 := by
+    rw [map_apply_of_aemeasurable hg (measurableSet_of_countable_of_singleton hc hm).compl,
+      preimage_compl, preimage_range, compl_univ, measure_empty]
+  exact ⟨isDiscreteMeasure_of_countable hc hm h0, sFinite_of_countable hc hm h0⟩
+
+example {A : Set Ω} (hA : MeasurableSet A) : IsDiscreteMeasure (μ.map (A.indicator (1 : Ω → ℝ))) :=
+  (isDiscreteMeasure_map_of_countable_range μ (measurable_const.indicator hA).aemeasurable
+    (((countable_singleton (0 : ℝ)).insert 1).mono (by
+      rintro _ ⟨ω, rfl⟩
+      by_cases h : ω ∈ A
+      · rw [indicator_of_mem h]; exact Or.inl rfl
+      · rw [indicator_of_notMem h]; exact Or.inr rfl))
+    (fun b _ ↦ measurableSet_singleton b)).1
+
+/-- The law of a two-valued random variable. -/
+lemma map_ite_mem {A : Set Ω} (hA : MeasurableSet A) [DecidablePred (· ∈ A)] (x y : β) :
+    μ.map (fun ω ↦ if ω ∈ A then x else y) = μ A • dirac x + μ Aᶜ • dirac y := by
+  have hf : Measurable (fun ω ↦ if ω ∈ A then x else y) :=
+    Measurable.ite hA measurable_const measurable_const
+  conv_lhs => rw [← restrict_add_restrict_compl (μ := μ) hA]
+  rw [Measure.map_add _ _ hf,
+    map_congr (μ := μ.restrict A) (g := fun _ ↦ x)
+      ((ae_restrict_mem hA).mono fun ω h ↦ ite_eq_left h),
+    map_congr (μ := μ.restrict Aᶜ) (g := fun _ ↦ y)
+      ((ae_restrict_mem hA.compl).mono fun ω h ↦ ite_eq_right h),
+    map_const, map_const, restrict_apply_univ, restrict_apply_univ]
+
+/-- For a probability measure, the law of a two-valued random variable is Bernoulli with
+success probability `μ A`. -/
+lemma map_ite_mem_eq_bernoulliMeasure [IsProbabilityMeasure μ] {A : Set Ω} (hA : MeasurableSet A)
+    [DecidablePred (· ∈ A)] (x y : β) :
+    μ.map (fun ω ↦ if ω ∈ A then x else y) =
+      bernoulliMeasure x y ⟨μ.real A, measureReal_nonneg, measureReal_le_one⟩ := by
+  rw [map_ite_mem μ hA, bernoulliMeasure_def, ENNReal.smul_def, ENNReal.smul_def]
+  congr 2
+  · rw [← ofReal_measureReal (measure_ne_top _ _), ENNReal.ofReal]
+    congr 1
+    ext
+    simp
+  · rw [← ofReal_measureReal (measure_ne_top _ _), measureReal_compl hA, probReal_univ,
+      ENNReal.ofReal]
+    congr 1
+    ext
+    simp [measureReal_le_one]
+
+/-- In particular: the indicator of a measurable set is Bernoulli. -/
+lemma map_indicator_eq_bernoulliMeasure [IsProbabilityMeasure μ] {A : Set Ω}
+    (hA : MeasurableSet A) :
+    μ.map (A.indicator (1 : Ω → ℝ)) =
+      bernoulliMeasure 1 0 ⟨μ.real A, measureReal_nonneg, measureReal_le_one⟩ := by
+  classical
+  rw [← map_ite_mem_eq_bernoulliMeasure μ hA]
+  congr 1
+
+end indicator
+
 end MeasureTheory.Measure
