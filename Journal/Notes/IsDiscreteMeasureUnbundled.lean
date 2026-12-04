@@ -53,7 +53,8 @@ The content of this file is to be split into small PRs. PR 1 replaces the curren
 ### PR 0: `dirac` lemmas without measurability (independent, ~40 lines)
 
 Upstream, into existing files (see the section "General `dirac` lemmas" below):
-* `Mathlib/MeasureTheory/Measure/Dirac/Basic.lean`: `ae_dirac_le_pure` / `eq_of_ae_eq_dirac`,
+* `Mathlib/MeasureTheory/Measure/Dirac/Basic.lean`: `pure_le_ae_dirac` (only used for `map_dirac₀`;
+  here `eq_of_ae_eq_dirac`),
   `map_dirac₀` (here `map_dirac_of_aemeasurable`); drop `[MeasurableSingletonClass β]` from
   `Measure.map_dirac`; reprove `map_dirac'` via `map_dirac₀`.
 * `Mathlib/MeasureTheory/Measure/GiryMonad.lean`: `dirac_bind₀` (here
@@ -231,7 +232,7 @@ The next three lemmas do not involve `discreteMeasure`; in the PR they belong up
   (section with `mem_ae_dirac_iff`, `ae_dirac_iff`, `ae_dirac_eq`). Mathlib has only versions
   with measurability (`ae_dirac_iff` needs `MeasurableSet {x | p x}`, `ae_eq_dirac` needs
   `MeasurableSingletonClass α`). Possibly more general there:
-  `Filter.Eventually.of_ae_dirac : (∀ᵐ x ∂dirac a, p x) → p a`, or `ae (dirac a) ≤ pure a`,
+  `Filter.Eventually.self_of_ae_dirac : (∀ᵐ x ∂dirac a, p x) → p a`, or `pure a ≤ ae (dirac a)`,
   both without any measurability; `eq_of_ae_eq_dirac` is then the special case `p x := f x = g x`.
 * `map_dirac_of_aemeasurable` → same file, next to `map_dirac'` (which needs `Measurable f`)
   and `Measure.map_dirac` (which needs `MeasurableSingletonClass` on `α` and `β`).
