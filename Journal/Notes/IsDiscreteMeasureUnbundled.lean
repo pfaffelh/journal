@@ -44,6 +44,100 @@ showing the countable condition, and then all three instances follow.
   laws hold without measurability side conditions.
 -/
 
+/-!
+## Plan for the Mathlib PRs (2026-12-04)
+
+The content of this file is to be split into small PRs. PR 1 replaces the current content of
+#34138 (branch `pfaffelh_MF0`), so that the review discussion stays in one place.
+
+### PR 0: `dirac` lemmas without measurability (independent, ~40 lines)
+
+Upstream, into existing files (see the section "General `dirac` lemmas" below):
+* `Mathlib/MeasureTheory/Measure/Dirac/Basic.lean`: `ae_dirac_le_pure` / `eq_of_ae_eq_dirac`,
+  `map_dirac₀` (here `map_dirac_of_aemeasurable`); drop `[MeasurableSingletonClass β]` from
+  `Measure.map_dirac`; reprove `map_dirac'` via `map_dirac₀`.
+* `Mathlib/MeasureTheory/Measure/GiryMonad.lean`: `dirac_bind₀` (here
+  `dirac_bind_of_aemeasurable`); reprove `dirac_bind` via it.
+* `Mathlib/Probability/Kernel/Composition/MeasureCompProd.lean`: drop
+  `[MeasurableSingletonClass α]` from `dirac_compProd_apply` (proof:
+  `rw [compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs)]`, checked);
+  add `dirac_compProd : dirac a ⊗ₘ η = (η a).map (Prod.mk a)` (no condition). Its only user
+  `dirac_unit_compProd` is then the special case `dirac_compProd ()`.
+* `Mathlib/Probability/Kernel/Composition/MeasureComp.lean`, next to `compProd_eq_comp_prod`:
+  `compProd_eq_bind_prodMk : μ ⊗ₘ η = μ.bind fun a ↦ (η a).map (Prod.mk a)` (for s-finite `μ`;
+  the composition-product in do-notation).
+
+### PR 1 = new #34138: `Mathlib/MeasureTheory/Measure/DiscreteMeasure.lean` (~250 lines)
+
+Depends on PR 0 (`map_discreteMeasure` uses `map_dirac₀`, `discreteMeasure_bind` uses
+`dirac_bind₀`). Sections `discreteMeasure`, `instances`, `MeasurableSingletonClass` of this file:
+* `discreteMeasure`, `IsDiscreteMeasure`.
+* API without conditions on `α`: `discreteMeasure_apply`, `_zero`, `dirac_eq_discreteMeasure`,
+  `smul_discreteMeasure`, `discreteMeasure_add`, `discreteMeasure_tsum`, `sum_discreteMeasure`,
+  `discreteMeasure_eq_id`, `map_discreteMeasure`, `discreteMeasure_eq_map`,
+  `discreteMeasure_bind`, `join_discreteMeasure`, `lintegral_discreteMeasure`,
+  `integral_discreteMeasure`.
+* Instances: `discreteMeasure`, `dirac`, `0`, `•` (`ℝ≥0∞`, `ℝ≥0`), `sum` over any index, `+`,
+  `[Countable α] [MeasurableSingletonClass α]`, `map` along any function, `join`;
+  lemma `isDiscreteMeasure_bind`.
+* With `[MeasurableSingletonClass α]`: `IsDiscreteMeasure.eq_discreteMeasure`, `.ext_iff`,
+  `.apply_eq_tsum`, `.lintegral_eq_tsum`, `.isProbabilityMeasure_iff`.
+* Open: `discreteMeasure_single` (David's example) – drop, or ask.
+* Dropped from the current #34138: `indicator.mul_indicator_eq`,
+  `Set.PairwiseDisjoint.singleton_subtype'`, `Set.PairwiseDisjoint.fiber_subtype` (unused here).
+
+### PR 2: the three instances (~200 lines, same file or `DiscreteMeasure/Countable.lean`)
+
+Depends on PR 1. Sections `countable`, `three`, `inherit`, `laws` of this file:
+* Countable criterion: `measurableSet_of_countable_of_singleton`,
+  `ae_mem_of_measure_compl_eq_zero`, `measurableSet_singleton_of_nullMeasurableSet`,
+  `aemeasurable_of_countable`, `nullMeasurableSet_of_countable`,
+  `eq_discreteMeasure_of_countable`, `isDiscreteMeasure_of_countable`, `sFinite_of_countable`,
+  `measurableSingletonClass_nullMeasurableSpace_of_countable`.
+* `IsDiscreteMeasure.exists_countable`, `.nullMeasurableSet`, `.aemeasurable`,
+  `.integral_eq_tsum`, `isDiscreteMeasure_sFinite_nullMeasurable_iff`.
+* Inheritance: `IsDiscreteMeasure.exists_countable_bind`, instances `.bind`, `.sFinite_bind`,
+  `.measurableSingletonClass_bind`, `.sFinite_map`.
+* Monad laws without measurability (`dirac_bind''`, `bind_bind''`, `bind_dirac_eq_map''`,
+  `isProbabilityMeasure_bind''`); names to be fixed.
+
+### PR 3: concrete distributions
+
+Instances depend on PR 1 only; `isDiscreteMeasure_map_of_countable_range` on PR 2.
+* Instances for `bernoulliMeasure`, `poissonMeasure`, `geometricMeasure`, `binomial`,
+  `uniformOfFinset` (in the files of the distributions, or a bridge file).
+* Section `indicator`: `map_ite_mem`, `map_ite_mem_eq_bernoulliMeasure`,
+  `map_indicator_eq_bernoulliMeasure` (into `Probability/Distributions/Bernoulli.lean`; these
+  do not need `discreteMeasure` at all, so they could also go in before PR 1).
+
+### PR 4: joint law (`Mathlib/Probability/Kernel/...`)
+
+Depends on PR 0 (`dirac_compProd`, `compProd_eq_bind_prodMk`) and PR 1; the kernel-free part
+on PR 2.
+Section `compProd`/`bindProd` of this file:
+* `sFinite_discreteMeasure`, `discreteMeasure_compProd`, `discreteMeasure_compProd_discreteMeasure`,
+  `snd_discreteMeasure_compProd`, instance `isDiscreteMeasure_compProd`.
+* Kernel-free: `IsDiscreteMeasure.snd_bind_prodMk`, `.fst_bind_prodMk`,
+  `.isDiscreteMeasure_bind_prodMk`.
+
+### Dependencies
+
+```
+PR 0 ──► PR 1 ──► PR 2
+  │        │        │
+  │        ├──► PR 3 (instances; indicator lemmas independent)
+  │        │        │
+  └────────┴──► PR 4 ◄── (kernel-free part needs PR 2)
+```
+
+### Not in the PRs
+
+* do-notation and `RandDoUnbundled.lean` (coin, binom, thinning, multinom, hypergeometric):
+  waits for `rdo` (core `elabDoWith`/`DoOps`, repo LeanMachineLearning/RandomDo).
+* Examples of this file and `DiscreteJoinReal.lean`: stay in the journal.
+* Abbreviation for `discreteMeasure p id`: at most a question in the review.
+-/
+
 open MeasureTheory Measure Set ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -53,6 +147,7 @@ variable {α β γ ι κ : Type*} [MeasurableSpace α] [MeasurableSpace β] [Mea
 
 /-! ## The definition -/
 
+-- PR 1
 /-- The discrete measure with weights `p` at the points `x`. -/
 noncomputable def discreteMeasure (p : ι → ℝ≥0∞) (x : ι → α) : Measure α :=
   sum fun i ↦ p i • dirac (x i)
@@ -61,43 +156,52 @@ section discreteMeasure
 
 variable {p q : ι → ℝ≥0∞} {x : ι → α}
 
+-- PR 1
 lemma discreteMeasure_apply {s : Set α} (hs : MeasurableSet s) :
     discreteMeasure p x s = ∑' i, p i * dirac (x i) s := by
   simp [discreteMeasure, Measure.sum_apply _ hs]
 
+-- PR 1
 @[simp]
 lemma discreteMeasure_id_apply_singleton [MeasurableSingletonClass α] (p : α → ℝ≥0∞) (a : α) :
     discreteMeasure p id {a} = p a :=
   sum_smul_dirac_singleton
 
+-- PR 1
 @[simp]
 lemma discreteMeasure_zero : discreteMeasure (0 : ι → ℝ≥0∞) x = 0 := by
   simp [discreteMeasure]
 
+-- PR 1
 lemma dirac_eq_discreteMeasure (a : α) :
     dirac a = discreteMeasure (fun _ : Unit ↦ 1) fun _ ↦ a := by
   simp [discreteMeasure]
 
+-- PR 1 (open: drop or ask David)
 lemma discreteMeasure_single [DecidableEq ι] (i : ι) (c : ℝ≥0∞) (x : ι → α) :
     discreteMeasure (Pi.single i c) x = c • dirac (x i) := by
   ext s hs
   rw [discreteMeasure_apply hs, tsum_eq_single i fun j hj ↦ by simp [hj]]
   simp
 
+-- PR 1
 lemma smul_discreteMeasure (c : ℝ≥0∞) : c • discreteMeasure p x = discreteMeasure (c • p) x := by
   ext s hs
   simp [discreteMeasure_apply hs, ← ENNReal.tsum_mul_left, mul_assoc]
 
+-- PR 1
 lemma discreteMeasure_add : discreteMeasure p x + discreteMeasure q x = discreteMeasure (p + q) x := by
   ext s hs
   simp [discreteMeasure_apply hs, add_mul, tsum_add]
 
+-- PR 1
 lemma discreteMeasure_tsum (p : κ → ι → ℝ≥0∞) (x : ι → α) :
     discreteMeasure (fun i ↦ ∑' j, p j i) x = sum fun j ↦ discreteMeasure (p j) x := by
   ext s hs
   simp only [discreteMeasure_apply hs, Measure.sum_apply _ hs, ← ENNReal.tsum_mul_right]
   exact tsum_comm
 
+-- PR 1
 /-- A sum of discrete measures, over any index type, is discrete. -/
 lemma sum_discreteMeasure (p : κ → ι → ℝ≥0∞) (x : κ → ι → α) :
     (sum fun j ↦ discreteMeasure (p j) (x j)) =
@@ -106,6 +210,7 @@ lemma sum_discreteMeasure (p : κ → ι → ℝ≥0∞) (x : κ → ι → α) 
   simp only [discreteMeasure_apply hs, Measure.sum_apply _ hs]
   exact (tsum_prod (f := fun j i ↦ p j i * dirac (x j i) s)).symm
 
+-- PR 1
 /-- Regrouping along the fibres of `x`: every `discreteMeasure p x` is of the form
 `discreteMeasure w id`. -/
 lemma discreteMeasure_eq_id (p : ι → ℝ≥0∞) (x : ι → α) :
@@ -135,6 +240,7 @@ The next three lemmas do not involve `discreteMeasure`; in the PR they belong up
   `dirac_bind` (which needs `Measurable f`).
 -/
 
+-- PR 0
 omit [MeasurableSpace β] in
 /-- Two functions that agree `dirac a`-a.e. agree at `a`; no measurability needed. -/
 lemma eq_of_ae_eq_dirac {f g : α → β} {a : α} (h : f =ᵐ[dirac a] g) : f a = g a := by
@@ -143,18 +249,22 @@ lemma eq_of_ae_eq_dirac {f g : α → β} {a : α} (h : f =ᵐ[dirac a] g) : f a
   rw [dirac_apply_of_mem (show a ∈ {b | ¬f b = g b} from hne)] at h0
   exact one_ne_zero h0
 
+-- PR 0
 lemma map_dirac_of_aemeasurable {g : α → β} {a : α} (hg : AEMeasurable g (dirac a)) :
     (dirac a).map g = dirac (g a) := by
   rw [map_congr hg.ae_eq_mk, map_dirac' hg.measurable_mk, eq_of_ae_eq_dirac hg.ae_eq_mk]
 
+-- PR 0
 lemma dirac_bind_of_aemeasurable {f : α → Measure β} {a : α} (hf : AEMeasurable f (dirac a)) :
     (dirac a).bind f = f a := by
   rw [bind, map_dirac_of_aemeasurable hf, join_dirac]
 
+-- PR 1
 lemma aemeasurable_dirac_of_discreteMeasure {f : α → β} (hf : AEMeasurable f (discreteMeasure p x))
     {i : ι} (hi : p i ≠ 0) : AEMeasurable f (dirac (x i)) :=
   (hf.mono_measure (le_sum (fun j ↦ p j • dirac (x j)) i)).mono_ac (absolutelyContinuous_smul hi)
 
+-- PR 1
 /-- Pushforward along an a.e.-measurable map. -/
 lemma map_discreteMeasure {g : α → β} (hg : AEMeasurable g (discreteMeasure p x)) :
     (discreteMeasure p x).map g = discreteMeasure p (g ∘ x) := by
@@ -165,11 +275,13 @@ lemma map_discreteMeasure {g : α → β} (hg : AEMeasurable g (discreteMeasure 
   have hgi := aemeasurable_dirac_of_discreteMeasure hg hi
   rw [Measure.map_smul _ hgi, map_dirac_of_aemeasurable hgi, Function.comp_apply]
 
+-- PR 1
 /-- `discreteMeasure p x` is the pushforward of `discreteMeasure p id` along `x`. -/
 lemma discreteMeasure_eq_map [MeasurableSpace ι] (hx : Measurable x) :
     discreteMeasure p x = (discreteMeasure p id).map x :=
   (map_discreteMeasure hx.aemeasurable).symm
 
+-- PR 1
 lemma discreteMeasure_bind {f : α → Measure β} (hf : AEMeasurable f (discreteMeasure p x)) :
     (discreteMeasure p x).bind f = sum fun i ↦ p i • f (x i) := by
   rw [discreteMeasure, bind_sum _ _ hf]
@@ -179,15 +291,18 @@ lemma discreteMeasure_bind {f : α → Measure β} (hf : AEMeasurable f (discret
   have hfi := aemeasurable_dirac_of_discreteMeasure hf hi
   rw [bind_smul _ _ hfi, dirac_bind_of_aemeasurable hfi]
 
+-- PR 1
 /-- `join` of a discrete mixture of measures: no condition at all. -/
 lemma join_discreteMeasure (p : ι → ℝ≥0∞) (ν : ι → Measure α) :
     join (discreteMeasure p ν) = sum fun i ↦ p i • ν i := by
   simp [discreteMeasure, join_sum, join_smul, join_dirac]
 
+-- PR 1
 lemma lintegral_discreteMeasure [MeasurableSingletonClass α] (f : α → ℝ≥0∞) :
     ∫⁻ a, f a ∂discreteMeasure p x = ∑' i, p i * f (x i) := by
   simp [discreteMeasure, lintegral_sum_measure]
 
+-- PR 1
 lemma integral_discreteMeasure [Countable ι] [MeasurableSingletonClass α] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (hp : ∀ i, p i ≠ ∞) (f : α → E) :
     ∫ a, f a ∂discreteMeasure p x = ∑' i, (p i).toReal • f (x i) :=
@@ -197,43 +312,52 @@ end discreteMeasure
 
 /-! ## The class -/
 
+-- PR 1
 /-- A measure is discrete if it is a sum of weighted diracs. -/
 class IsDiscreteMeasure (μ : Measure α) : Prop where
   exists_eq_discreteMeasure : ∃ p : α → ℝ≥0∞, μ = discreteMeasure p id
 
 section instances
 
+-- PR 1
 instance isDiscreteMeasure_discreteMeasure (p : ι → ℝ≥0∞) (x : ι → α) :
     IsDiscreteMeasure (discreteMeasure p x) :=
   ⟨⟨_, discreteMeasure_eq_id p x⟩⟩
 
+-- PR 1
 lemma IsDiscreteMeasure.exists_eq (μ : Measure α) [IsDiscreteMeasure μ] :
     ∃ p : α → ℝ≥0∞, μ = discreteMeasure p id :=
   IsDiscreteMeasure.exists_eq_discreteMeasure
 
+-- PR 1
 instance (a : α) : IsDiscreteMeasure (dirac a) := by
   rw [dirac_eq_discreteMeasure]
   infer_instance
 
+-- PR 1
 instance : IsDiscreteMeasure (0 : Measure α) := by
   rw [← discreteMeasure_zero (x := (id : α → α))]
   infer_instance
 
+-- PR 1
 instance (μ : Measure α) [IsDiscreteMeasure μ] (c : ℝ≥0∞) : IsDiscreteMeasure (c • μ) := by
   obtain ⟨p, rfl⟩ := IsDiscreteMeasure.exists_eq μ
   rw [smul_discreteMeasure]
   infer_instance
 
+-- PR 1
 instance (μ : Measure α) [IsDiscreteMeasure μ] (c : ℝ≥0) : IsDiscreteMeasure (c • μ) := by
   rw [ENNReal.smul_def]
   infer_instance
 
+-- PR 1
 /-- Sums over *any* index type. -/
 instance (μ : κ → Measure α) [∀ j, IsDiscreteMeasure (μ j)] : IsDiscreteMeasure (sum μ) := by
   choose p hp using fun j ↦ IsDiscreteMeasure.exists_eq (μ j)
   rw [show μ = fun j ↦ discreteMeasure (p j) id from funext hp, sum_discreteMeasure]
   infer_instance
 
+-- PR 1
 instance (μ ν : Measure α) [IsDiscreteMeasure μ] [IsDiscreteMeasure ν] :
     IsDiscreteMeasure (μ + ν) := by
   rw [← sum_cond]
@@ -241,9 +365,11 @@ instance (μ ν : Measure α) [IsDiscreteMeasure μ] [IsDiscreteMeasure ν] :
     intro b; cases b <;> assumption
   infer_instance
 
+-- PR 1
 instance [Countable α] [MeasurableSingletonClass α] (μ : Measure α) : IsDiscreteMeasure μ :=
   ⟨⟨fun a ↦ μ {a}, (sum_smul_dirac μ).symm⟩⟩
 
+-- PR 1
 /-- Pushforward along *any* map. (If `g` is not a.e.-measurable, `μ.map g` is a junk `dirac`.) -/
 instance isDiscreteMeasure_map (μ : Measure α) [IsDiscreteMeasure μ] (g : α → β) :
     IsDiscreteMeasure (μ.map g) := by
@@ -257,6 +383,7 @@ instance isDiscreteMeasure_map (μ : Measure α) [IsDiscreteMeasure μ] (g : α 
   rw [map_of_not_aemeasurable_of_ne_zero hg hμ]
   infer_instance
 
+-- PR 1
 /-- `bind` along an a.e.-measurable kernel of discrete measures. -/
 lemma isDiscreteMeasure_bind (μ : Measure α) [IsDiscreteMeasure μ] {f : α → Measure β}
     (hf : AEMeasurable f μ) [∀ a, IsDiscreteMeasure (f a)] : IsDiscreteMeasure (μ.bind f) := by
@@ -264,16 +391,19 @@ lemma isDiscreteMeasure_bind (μ : Measure α) [IsDiscreteMeasure μ] {f : α �
   rw [discreteMeasure_bind hf]
   infer_instance
 
+-- PR 1
 /-- `join` of a discrete mixture of discrete measures; no condition on `Measure α`. -/
 instance isDiscreteMeasure_join (p : ι → ℝ≥0∞) (ν : ι → Measure α)
     [∀ i, IsDiscreteMeasure (ν i)] : IsDiscreteMeasure (join (discreteMeasure p ν)) := by
   rw [join_discreteMeasure]
   infer_instance
 
+-- PR 3
 instance (x y : α) (p : unitInterval) : IsDiscreteMeasure (bernoulliMeasure x y p) := by
   rw [bernoulliMeasure_def]
   infer_instance
 
+-- PR 3
 instance (r : ℝ≥0) : IsDiscreteMeasure (poissonMeasure r) := ⟨⟨_, rfl⟩⟩
 
 end instances
@@ -284,17 +414,20 @@ section MeasurableSingletonClass
 
 variable [MeasurableSingletonClass α] {μ ν : Measure α} [IsDiscreteMeasure μ]
 
+-- PR 1
 lemma IsDiscreteMeasure.eq_discreteMeasure (μ : Measure α) [IsDiscreteMeasure μ] :
     μ = discreteMeasure (fun a ↦ μ {a}) id := by
   obtain ⟨p, hp⟩ := IsDiscreteMeasure.exists_eq μ
   conv_lhs => rw [hp]
   simp [hp]
 
+-- PR 1
 lemma IsDiscreteMeasure.ext_iff [IsDiscreteMeasure ν] : μ = ν ↔ ∀ a, μ {a} = ν {a} := by
   refine ⟨fun h _ ↦ h ▸ rfl, fun h ↦ ?_⟩
   rw [IsDiscreteMeasure.eq_discreteMeasure μ, IsDiscreteMeasure.eq_discreteMeasure ν]
   simp_rw [h]
 
+-- PR 1
 lemma IsDiscreteMeasure.apply_eq_tsum {s : Set α} (hs : MeasurableSet s) :
     μ s = ∑' a, s.indicator (fun a ↦ μ {a}) a := by
   conv_lhs => rw [IsDiscreteMeasure.eq_discreteMeasure μ]
@@ -302,16 +435,19 @@ lemma IsDiscreteMeasure.apply_eq_tsum {s : Set α} (hs : MeasurableSet s) :
   refine tsum_congr fun a ↦ ?_
   by_cases h : a ∈ s <;> simp [h, hs]
 
+-- PR 1
 lemma IsDiscreteMeasure.lintegral_eq_tsum (f : α → ℝ≥0∞) :
     ∫⁻ a, f a ∂μ = ∑' a, μ {a} * f a := by
   conv_lhs => rw [IsDiscreteMeasure.eq_discreteMeasure μ]
   rw [lintegral_discreteMeasure]
   rfl
 
+-- PR 1
 lemma IsDiscreteMeasure.isProbabilityMeasure_iff : IsProbabilityMeasure μ ↔ ∑' a, μ {a} = 1 := by
   rw [MeasureTheory.isProbabilityMeasure_iff, IsDiscreteMeasure.apply_eq_tsum .univ]
   simp
 
+-- PR 1
 /-- `count` on `ℝ` is a sum of diracs (so `IsDiscreteMeasure`), but not s-finite: this is why
 the measurability API below needs `[SFinite μ]`. -/
 example : IsDiscreteMeasure (count : Measure ℝ) ∧ ¬ SFinite (count : Measure ℝ) := by
@@ -333,14 +469,17 @@ section countable
 
 variable {μ : Measure α} {C : Set α}
 
+-- PR 2
 lemma measurableSet_of_countable_of_singleton (hC : C.Countable)
     (hCm : ∀ c ∈ C, MeasurableSet ({c} : Set α)) : MeasurableSet C := by
   rw [← biUnion_of_singleton C]
   exact .biUnion hC hCm
 
+-- PR 2
 lemma ae_mem_of_measure_compl_eq_zero (hμ : μ Cᶜ = 0) : ∀ᵐ a ∂μ, a ∈ C :=
   (measure_eq_zero_iff_ae_notMem.1 hμ).mono fun _ h ↦ not_not.1 h
 
+-- PR 2
 /-- A null-measurable singleton of positive mass is measurable. -/
 lemma measurableSet_singleton_of_nullMeasurableSet {a : α}
     (h : NullMeasurableSet ({a} : Set α) μ) (ha : μ {a} ≠ 0) : MeasurableSet ({a} : Set α) := by
@@ -352,6 +491,7 @@ lemma measurableSet_singleton_of_nullMeasurableSet {a : α}
 variable (hC : C.Countable) (hCm : ∀ c ∈ C, MeasurableSet ({c} : Set α)) (hμ : μ Cᶜ = 0)
 include hC hCm hμ
 
+-- PR 2
 lemma aemeasurable_of_countable (f : α → β) : AEMeasurable f μ := by
   have : Countable C := hC.to_subtype
   have : MeasurableSingletonClass C := ⟨fun c ↦ by
@@ -363,6 +503,7 @@ lemma aemeasurable_of_countable (f : α → β) : AEMeasurable f μ := by
   exact aemeasurable_restrict_of_measurable_subtype
     (measurableSet_of_countable_of_singleton hC hCm) .of_discrete
 
+-- PR 2
 lemma nullMeasurableSet_of_countable (s : Set α) : NullMeasurableSet s μ := by
   have h1 : NullMeasurableSet (s ∩ C) μ :=
     (measurableSet_of_countable_of_singleton (hC.mono inter_subset_right)
@@ -371,6 +512,7 @@ lemma nullMeasurableSet_of_countable (s : Set α) : NullMeasurableSet s μ := by
     .of_null (measure_mono_null (fun a (ha : a ∈ s \ C) ↦ ha.2) hμ)
   simpa [inter_union_sdiff] using h1.union h2
 
+-- PR 2
 lemma eq_discreteMeasure_of_countable :
     μ = discreteMeasure (fun c : C ↦ μ {(c : α)}) Subtype.val := by
   ext s hs
@@ -387,15 +529,18 @@ lemma eq_discreteMeasure_of_countable :
         rw [tsum_subtype C, indicator_indicator, inter_comm]
     _ = _ := tsum_congr fun c ↦ by by_cases h : (c : α) ∈ s <;> simp [h, dirac_apply' _ hs]
 
+-- PR 2
 lemma isDiscreteMeasure_of_countable : IsDiscreteMeasure μ := by
   rw [eq_discreteMeasure_of_countable hC hCm hμ]
   infer_instance
 
+-- PR 2
 lemma sFinite_of_countable : SFinite μ := by
   have : Countable C := hC.to_subtype
   rw [eq_discreteMeasure_of_countable hC hCm hμ, discreteMeasure]
   infer_instance
 
+-- PR 2
 lemma measurableSingletonClass_nullMeasurableSpace_of_countable :
     MeasurableSingletonClass (NullMeasurableSpace α μ) :=
   ⟨fun a ↦ nullMeasurableSet_of_countable hC hCm hμ {a}⟩
@@ -407,6 +552,7 @@ section three
 variable (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
   [MeasurableSingletonClass (NullMeasurableSpace α μ)]
 
+-- PR 2
 /-- The three instances give countably many measurable points carrying `μ`. -/
 lemma IsDiscreteMeasure.exists_countable :
     ∃ C : Set α, C.Countable ∧ (∀ c ∈ C, MeasurableSet ({c} : Set α)) ∧ μ Cᶜ = 0 := by
@@ -434,16 +580,19 @@ lemma IsDiscreteMeasure.exists_countable :
     have : p a = 0 := le_antisymm ((hle a).trans h0.le) zero_le
     simp [this]
 
+-- PR 2
 lemma IsDiscreteMeasure.nullMeasurableSet (s : Set α) : NullMeasurableSet s μ :=
   have ⟨_, hC, hCm, hμ⟩ := IsDiscreteMeasure.exists_countable μ
   nullMeasurableSet_of_countable hC hCm hμ s
 
+-- PR 2
 lemma IsDiscreteMeasure.aemeasurable (f : α → β) : AEMeasurable f μ :=
   have ⟨_, hC, hCm, hμ⟩ := IsDiscreteMeasure.exists_countable μ
   aemeasurable_of_countable hC hCm hμ f
 
 end three
 
+-- PR 2
 lemma IsDiscreteMeasure.integral_eq_tsum [MeasurableSingletonClass α] {μ : Measure α}
     [IsDiscreteMeasure μ] [IsFiniteMeasure μ] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (f : α → E) :
@@ -457,6 +606,7 @@ lemma IsDiscreteMeasure.integral_eq_tsum [MeasurableSingletonClass α] {μ : Mea
   have h0 : μ {a} = 0 := measure_mono_null (singleton_subset_iff.2 hC') hμ
   exact ha (by simp [measureReal_def, h0])
 
+-- PR 2
 /-- The former bundled class, as a lemma. -/
 lemma isDiscreteMeasure_sFinite_nullMeasurable_iff (μ : Measure α) :
     (IsDiscreteMeasure μ ∧ SFinite μ ∧ MeasurableSingletonClass (NullMeasurableSpace α μ)) ↔
@@ -472,6 +622,7 @@ section inherit
 variable (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
   [MeasurableSingletonClass (NullMeasurableSpace α μ)]
 
+-- PR 2
 lemma IsDiscreteMeasure.exists_countable_bind (f : α → Measure β) [∀ a, IsDiscreteMeasure (f a)]
     [∀ a, SFinite (f a)] [∀ a, MeasurableSingletonClass (NullMeasurableSpace β (f a))] :
     ∃ D : Set β, D.Countable ∧ (∀ d ∈ D, MeasurableSet ({d} : Set β)) ∧ μ.bind f Dᶜ = 0 := by
@@ -494,18 +645,22 @@ lemma IsDiscreteMeasure.exists_countable_bind (f : α → Measure β) [∀ a, Is
 variable (f : α → Measure β) [∀ a, IsDiscreteMeasure (f a)] [∀ a, SFinite (f a)]
   [∀ a, MeasurableSingletonClass (NullMeasurableSpace β (f a))]
 
+-- PR 2
 instance IsDiscreteMeasure.bind : IsDiscreteMeasure (μ.bind f) :=
   isDiscreteMeasure_bind μ (IsDiscreteMeasure.aemeasurable μ f)
 
+-- PR 2
 instance IsDiscreteMeasure.sFinite_bind : SFinite (μ.bind f) :=
   have ⟨_, hD, hDm, h⟩ := IsDiscreteMeasure.exists_countable_bind μ f
   sFinite_of_countable hD hDm h
 
+-- PR 2
 instance IsDiscreteMeasure.measurableSingletonClass_bind :
     MeasurableSingletonClass (NullMeasurableSpace β (μ.bind f)) :=
   have ⟨_, hD, hDm, h⟩ := IsDiscreteMeasure.exists_countable_bind μ f
   measurableSingletonClass_nullMeasurableSpace_of_countable hD hDm h
 
+-- PR 2
 instance IsDiscreteMeasure.sFinite_map (g : α → β) : SFinite (μ.map g) := by
   obtain ⟨p, rfl⟩ := IsDiscreteMeasure.exists_eq μ
   obtain ⟨C, hC, hCm, hμ⟩ := IsDiscreteMeasure.exists_countable (discreteMeasure p id)
@@ -521,6 +676,7 @@ end inherit
 
 section laws
 
+-- PR 2 (names to be fixed)
 lemma dirac_bind'' (a : α) [MeasurableSingletonClass (NullMeasurableSpace α (dirac a))]
     (f : α → Measure β) : (dirac a).bind f = f a :=
   dirac_bind_of_aemeasurable (IsDiscreteMeasure.aemeasurable _ f)
@@ -528,17 +684,20 @@ lemma dirac_bind'' (a : α) [MeasurableSingletonClass (NullMeasurableSpace α (d
 variable (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
   [MeasurableSingletonClass (NullMeasurableSpace α μ)]
 
+-- PR 2 (names to be fixed)
 lemma bind_bind'' (f : α → Measure β) [∀ a, IsDiscreteMeasure (f a)] [∀ a, SFinite (f a)]
     [∀ a, MeasurableSingletonClass (NullMeasurableSpace β (f a))] (g : β → Measure γ) :
     (μ.bind f).bind g = μ.bind fun a ↦ (f a).bind g :=
   bind_bind (IsDiscreteMeasure.aemeasurable μ f) (IsDiscreteMeasure.aemeasurable _ g)
 
+-- PR 2 (names to be fixed)
 lemma bind_dirac_eq_map'' (g : α → β) : μ.bind (fun a ↦ dirac (g a)) = μ.map g := by
   have hg := IsDiscreteMeasure.aemeasurable μ g
   rw [bind_congr_right (g := fun a ↦ dirac (hg.mk g a)) (hg.ae_eq_mk.mono fun a ha ↦ by rw [ha]),
     bind_dirac_eq_map _ hg.measurable_mk]
   exact (map_congr hg.ae_eq_mk).symm
 
+-- PR 2 (names to be fixed)
 instance isProbabilityMeasure_bind'' [IsProbabilityMeasure μ] (f : α → Measure β)
     [∀ a, IsProbabilityMeasure (f a)] : IsProbabilityMeasure (μ.bind f) :=
   isProbabilityMeasure_bind (IsDiscreteMeasure.aemeasurable μ f) (ae_of_all _ inferInstance)
@@ -561,18 +720,21 @@ section compProd
 
 variable {η : Kernel α β} [IsSFiniteKernel η]
 
+-- PR 0
 /-- Mathlib's `dirac_compProd_apply` needs `[MeasurableSingletonClass α]`; this does not. -/
 lemma dirac_compProd (a : α) : dirac a ⊗ₘ η = (η a).map (Prod.mk a) := by
   ext s hs
   rw [compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
     map_apply measurable_prodMk_left hs]
 
+-- PR 4
 lemma discreteMeasure_compProd [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) :
     discreteMeasure p x ⊗ₘ η = sum fun i ↦ p i • (η (x i)).map (Prod.mk (x i)) := by
   rw [discreteMeasure, compProd_sum_left]
   refine congrArg sum (funext fun i ↦ ?_)
   rw [compProd_smul_left, dirac_compProd]
 
+-- PR 4
 lemma discreteMeasure_compProd_discreteMeasure [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α)
     {q : ι → κ → ℝ≥0∞} {y : ι → κ → β} (h : ∀ i, η (x i) = discreteMeasure (q i) (y i)) :
     discreteMeasure p x ⊗ₘ η =
@@ -582,14 +744,17 @@ lemma discreteMeasure_compProd_discreteMeasure [Countable ι] (p : ι → ℝ≥
     sum_discreteMeasure]
   rfl
 
+-- PR 4
 /-- The second marginal of the joint law is `bind`. -/
 instance sFinite_discreteMeasure [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) : SFinite (discreteMeasure p x) := by
   unfold discreteMeasure; infer_instance
 
+-- PR 4
 lemma snd_discreteMeasure_compProd [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) :
     (discreteMeasure p x ⊗ₘ η).snd = sum fun i ↦ p i • η (x i) := by
   rw [snd_compProd, discreteMeasure_bind η.aemeasurable]
 
+-- PR 0
 /-- `μ ⊗ₘ η` in do-notation: `do let a ← μ; let b ← η a; return (a, b)`. -/
 lemma compProd_eq_bind_prodMk (μ : Measure α) [SFinite μ] :
     μ ⊗ₘ η = μ.bind fun a ↦ (η a).map (Prod.mk a) := by
@@ -598,6 +763,7 @@ lemma compProd_eq_bind_prodMk (μ : Measure α) [SFinite μ] :
   funext a
   rw [Kernel.prod_apply, Kernel.id_apply, dirac_prod]
 
+-- PR 4
 instance isDiscreteMeasure_compProd (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
     [MeasurableSingletonClass (NullMeasurableSpace α μ)] [∀ a, IsDiscreteMeasure (η a)] :
     IsDiscreteMeasure (μ ⊗ₘ η) := by
@@ -613,6 +779,7 @@ section bindProd
 variable (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
   [MeasurableSingletonClass (NullMeasurableSpace α μ)]
 
+-- PR 4 (needs PR 2)
 /-- The joint law `do let a ← μ; let b ← f a; return (a, b)` for an arbitrary `f`. Its second
 marginal is `μ.bind f`. -/
 lemma IsDiscreteMeasure.snd_bind_prodMk (f : α → Measure β) :
@@ -625,6 +792,7 @@ lemma IsDiscreteMeasure.snd_bind_prodMk (f : α → Measure β) :
   rw [map_apply measurable_prodMk_left (measurable_snd hs)]
   rfl
 
+-- PR 4 (needs PR 2)
 /-- The first marginal of the joint law is `μ`, if all `f a` are probability measures. -/
 lemma IsDiscreteMeasure.fst_bind_prodMk (f : α → Measure β) [∀ a, IsProbabilityMeasure (f a)] :
     (μ.bind fun a ↦ (f a).map (Prod.mk a)).fst = μ := by
@@ -636,6 +804,7 @@ lemma IsDiscreteMeasure.fst_bind_prodMk (f : α → Measure β) [∀ a, IsProbab
     by_cases ha : a ∈ s <;> simp [ha, preimage]
   simp_rw [h, lintegral_indicator_one hs]
 
+-- PR 4 (needs PR 2)
 lemma IsDiscreteMeasure.isDiscreteMeasure_bind_prodMk (f : α → Measure β)
     [∀ a, IsDiscreteMeasure (f a)] : IsDiscreteMeasure (μ.bind fun a ↦ (f a).map (Prod.mk a)) :=
   isDiscreteMeasure_bind μ (IsDiscreteMeasure.aemeasurable μ _)
@@ -644,6 +813,7 @@ end bindProd
 
 /-! ## Examples -/
 
+-- journal only: all examples of this section
 section examples
 
 /-- Eigenvalues of an `n × n` matrix, with multiplicities: a natural index. -/
@@ -694,6 +864,7 @@ open unitInterval
 
 variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
 
+-- PR 3 (needs PR 2)
 /-- The law of a random variable with countably many values (measurable points) is discrete and
 s-finite, for *every* measure `μ` (`μ` itself need be neither discrete nor s-finite). -/
 lemma isDiscreteMeasure_map_of_countable_range {g : Ω → β} (hg : AEMeasurable g μ)
@@ -704,6 +875,7 @@ lemma isDiscreteMeasure_map_of_countable_range {g : Ω → β} (hg : AEMeasurabl
       preimage_compl, preimage_range, compl_univ, measure_empty]
   exact ⟨isDiscreteMeasure_of_countable hc hm h0, sFinite_of_countable hc hm h0⟩
 
+-- journal only (example)
 example {A : Set Ω} (hA : MeasurableSet A) : IsDiscreteMeasure (μ.map (A.indicator (1 : Ω → ℝ))) :=
   (isDiscreteMeasure_map_of_countable_range μ (measurable_const.indicator hA).aemeasurable
     (((countable_singleton (0 : ℝ)).insert 1).mono (by
@@ -713,6 +885,7 @@ example {A : Set Ω} (hA : MeasurableSet A) : IsDiscreteMeasure (μ.map (A.indic
       · rw [indicator_of_notMem h]; exact Or.inr rfl))
     (fun b _ ↦ measurableSet_singleton b)).1
 
+-- PR 3 (independent of the other PRs)
 /-- The law of a two-valued random variable. -/
 lemma map_ite_mem {A : Set Ω} (hA : MeasurableSet A) [DecidablePred (· ∈ A)] (x y : β) :
     μ.map (fun ω ↦ if ω ∈ A then x else y) = μ A • dirac x + μ Aᶜ • dirac y := by
@@ -726,6 +899,7 @@ lemma map_ite_mem {A : Set Ω} (hA : MeasurableSet A) [DecidablePred (· ∈ A)]
       ((ae_restrict_mem hA.compl).mono fun ω h ↦ ite_eq_right h),
     map_const, map_const, restrict_apply_univ, restrict_apply_univ]
 
+-- PR 3 (independent of the other PRs)
 /-- For a probability measure, the law of a two-valued random variable is Bernoulli with
 success probability `μ A`. -/
 lemma map_ite_mem_eq_bernoulliMeasure [IsProbabilityMeasure μ] {A : Set Ω} (hA : MeasurableSet A)
@@ -744,6 +918,7 @@ lemma map_ite_mem_eq_bernoulliMeasure [IsProbabilityMeasure μ] {A : Set Ω} (hA
     ext
     simp [measureReal_le_one]
 
+-- PR 3 (independent of the other PRs)
 /-- In particular: the indicator of a measurable set is Bernoulli. -/
 lemma map_indicator_eq_bernoulliMeasure [IsProbabilityMeasure μ] {A : Set Ω}
     (hA : MeasurableSet A) :
