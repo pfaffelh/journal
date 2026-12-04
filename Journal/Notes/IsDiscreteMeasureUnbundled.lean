@@ -36,6 +36,9 @@ showing the countable condition, and then all three instances follow.
   `discreteMeasure_bind` (for a.e.-measurable `f`), `join_discreteMeasure` (no condition).
 * `IsDiscreteMeasure` is closed under `dirac`, `0`, `•`, `+`, `sum` over *any* index type, `map`
   along *any* function, `bind` along a.e.-measurable kernels, and `join` of mixtures.
+* Joint law (composition-product): `discreteMeasure_compProd`,
+  `discreteMeasure_compProd_discreteMeasure`, `compProd_eq_bind_prodMk`, and the kernel-free
+  version `μ.bind fun a ↦ (f a).map (Prod.mk a)` with marginals `μ.bind f` and `μ`.
 * With `[MeasurableSingletonClass α]` only: `lintegral_eq_tsum`, `integral_eq_tsum`, `ext_iff`.
 * With the three instances: all sets are null-measurable, all functions a.e.-measurable, the monad
   laws hold without measurability side conditions.
@@ -114,6 +117,23 @@ lemma discreteMeasure_eq_id (p : ι → ℝ≥0∞) (x : ι → α) :
   rw [← ENNReal.tsum_mul_right]
   refine tsum_congr fun i ↦ ?_
   simp [i.2]
+
+/-! ### General `dirac` lemmas (to be moved to Mathlib)
+
+The next three lemmas do not involve `discreteMeasure`; in the PR they belong upstream:
+
+* `eq_of_ae_eq_dirac` → `Mathlib/MeasureTheory/Measure/Dirac/Basic.lean`, after `ae_eq_dirac`
+  (section with `mem_ae_dirac_iff`, `ae_dirac_iff`, `ae_dirac_eq`). Mathlib has only versions
+  with measurability (`ae_dirac_iff` needs `MeasurableSet {x | p x}`, `ae_eq_dirac` needs
+  `MeasurableSingletonClass α`). Possibly more general there:
+  `Filter.Eventually.of_ae_dirac : (∀ᵐ x ∂dirac a, p x) → p a`, or `ae (dirac a) ≤ pure a`,
+  both without any measurability; `eq_of_ae_eq_dirac` is then the special case `p x := f x = g x`.
+* `map_dirac_of_aemeasurable` → same file, next to `map_dirac'` (which needs `Measurable f`)
+  and `Measure.map_dirac` (which needs `MeasurableSingletonClass` on `α` and `β`).
+  Checked (Mathlib of 2026-11-18): no `AEMeasurable` version exists, `exact?` finds none.
+* `dirac_bind_of_aemeasurable` → `Mathlib/MeasureTheory/Measure/GiryMonad.lean`, next to
+  `dirac_bind` (which needs `Measurable f`).
+-/
 
 omit [MeasurableSpace β] in
 /-- Two functions that agree `dirac a`-a.e. agree at `a`; no measurability needed. -/
@@ -524,6 +544,103 @@ instance isProbabilityMeasure_bind'' [IsProbabilityMeasure μ] (f : α → Measu
   isProbabilityMeasure_bind (IsDiscreteMeasure.aemeasurable μ f) (ae_of_all _ inferInstance)
 
 end laws
+
+/-! ## The joint law: composition-product `μ ⊗ₘ η`
+
+Mathlib has the composition-product `μ ⊗ₘ η : Measure (α × β)` of a measure and a kernel, the joint
+law of `(X, Y)` with `X ∼ μ` and `Y ∼ η X` given `X`. `bind` is its second marginal
+(`snd_compProd : (μ ⊗ₘ η).snd = η ∘ₘ μ`, and `η ∘ₘ μ = μ.bind η`).
+
+In do-notation it is `do let a ← μ; let b ← η a; return (a, b)`, i.e.
+`μ.bind fun a ↦ (η a).map (Prod.mk a)` (`compProd_eq_bind_prodMk`). This form needs no kernel:
+for a discrete `μ` (with the three instances) any `f : α → Measure β` is allowed, and its
+marginals are `μ.bind f` and `μ` (`IsDiscreteMeasure.snd_bind_prodMk`, `.fst_bind_prodMk`).
+-/
+
+section compProd
+
+variable {η : Kernel α β} [IsSFiniteKernel η]
+
+/-- Mathlib's `dirac_compProd_apply` needs `[MeasurableSingletonClass α]`; this does not. -/
+lemma dirac_compProd (a : α) : dirac a ⊗ₘ η = (η a).map (Prod.mk a) := by
+  ext s hs
+  rw [compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
+    map_apply measurable_prodMk_left hs]
+
+lemma discreteMeasure_compProd [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) :
+    discreteMeasure p x ⊗ₘ η = sum fun i ↦ p i • (η (x i)).map (Prod.mk (x i)) := by
+  rw [discreteMeasure, compProd_sum_left]
+  refine congrArg sum (funext fun i ↦ ?_)
+  rw [compProd_smul_left, dirac_compProd]
+
+lemma discreteMeasure_compProd_discreteMeasure [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α)
+    {q : ι → κ → ℝ≥0∞} {y : ι → κ → β} (h : ∀ i, η (x i) = discreteMeasure (q i) (y i)) :
+    discreteMeasure p x ⊗ₘ η =
+      discreteMeasure (fun k : ι × κ ↦ p k.1 * q k.1 k.2) fun k ↦ (x k.1, y k.1 k.2) := by
+  simp_rw [discreteMeasure_compProd, h,
+    map_discreteMeasure measurable_prodMk_left.aemeasurable, smul_discreteMeasure,
+    sum_discreteMeasure]
+  rfl
+
+/-- The second marginal of the joint law is `bind`. -/
+instance sFinite_discreteMeasure [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) : SFinite (discreteMeasure p x) := by
+  unfold discreteMeasure; infer_instance
+
+lemma snd_discreteMeasure_compProd [Countable ι] (p : ι → ℝ≥0∞) (x : ι → α) :
+    (discreteMeasure p x ⊗ₘ η).snd = sum fun i ↦ p i • η (x i) := by
+  rw [snd_compProd, discreteMeasure_bind η.aemeasurable]
+
+/-- `μ ⊗ₘ η` in do-notation: `do let a ← μ; let b ← η a; return (a, b)`. -/
+lemma compProd_eq_bind_prodMk (μ : Measure α) [SFinite μ] :
+    μ ⊗ₘ η = μ.bind fun a ↦ (η a).map (Prod.mk a) := by
+  rw [compProd_eq_comp_prod]
+  congr 1
+  funext a
+  rw [Kernel.prod_apply, Kernel.id_apply, dirac_prod]
+
+instance isDiscreteMeasure_compProd (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
+    [MeasurableSingletonClass (NullMeasurableSpace α μ)] [∀ a, IsDiscreteMeasure (η a)] :
+    IsDiscreteMeasure (μ ⊗ₘ η) := by
+  obtain ⟨C, hC, hCm, hμ⟩ := IsDiscreteMeasure.exists_countable μ
+  have : Countable C := hC.to_subtype
+  rw [eq_discreteMeasure_of_countable hC hCm hμ, discreteMeasure_compProd]
+  infer_instance
+
+end compProd
+
+section bindProd
+
+variable (μ : Measure α) [IsDiscreteMeasure μ] [SFinite μ]
+  [MeasurableSingletonClass (NullMeasurableSpace α μ)]
+
+/-- The joint law `do let a ← μ; let b ← f a; return (a, b)` for an arbitrary `f`. Its second
+marginal is `μ.bind f`. -/
+lemma IsDiscreteMeasure.snd_bind_prodMk (f : α → Measure β) :
+    (μ.bind fun a ↦ (f a).map (Prod.mk a)).snd = μ.bind f := by
+  ext s hs
+  rw [Measure.snd, map_apply measurable_snd hs,
+    bind_apply (measurable_snd hs) (IsDiscreteMeasure.aemeasurable μ _),
+    bind_apply hs (IsDiscreteMeasure.aemeasurable μ f)]
+  refine lintegral_congr fun a ↦ ?_
+  rw [map_apply measurable_prodMk_left (measurable_snd hs)]
+  rfl
+
+/-- The first marginal of the joint law is `μ`, if all `f a` are probability measures. -/
+lemma IsDiscreteMeasure.fst_bind_prodMk (f : α → Measure β) [∀ a, IsProbabilityMeasure (f a)] :
+    (μ.bind fun a ↦ (f a).map (Prod.mk a)).fst = μ := by
+  ext s hs
+  rw [Measure.fst, map_apply measurable_fst hs,
+    bind_apply (measurable_fst hs) (IsDiscreteMeasure.aemeasurable μ _)]
+  have h (a : α) : (f a).map (Prod.mk a) (Prod.fst ⁻¹' s) = s.indicator 1 a := by
+    rw [map_apply measurable_prodMk_left (measurable_fst hs)]
+    by_cases ha : a ∈ s <;> simp [ha, preimage]
+  simp_rw [h, lintegral_indicator_one hs]
+
+lemma IsDiscreteMeasure.isDiscreteMeasure_bind_prodMk (f : α → Measure β)
+    [∀ a, IsDiscreteMeasure (f a)] : IsDiscreteMeasure (μ.bind fun a ↦ (f a).map (Prod.mk a)) :=
+  isDiscreteMeasure_bind μ (IsDiscreteMeasure.aemeasurable μ _)
+
+end bindProd
 
 /-! ## Examples -/
 
