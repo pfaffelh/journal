@@ -45,27 +45,35 @@ showing the countable condition, and then all three instances follow.
 -/
 
 /-!
-## Plan for the Mathlib PRs (status 2026-12-05)
+## Plan for the Mathlib PRs (status 2026-12-05, evening)
 
 Mathlib names differ from the names in this file in places; the table below gives the mapping.
 Each declaration below carries a `-- PR n` marker.
 
-### PR 0 = #46965 (draft), branch `pfaffelh_dirac`, pushed
+### #46444 (David Ledvinka, not ours): generalize Dirac lemmas
 
-Independent of the other PRs. Changes in existing files:
-* `Dirac/Basic.lean`: `pure_le_ae_dirac : pure a ≤ ae (dirac a)` (no measurability;
-  here `eq_of_ae_eq_dirac`), `Measure.map_dirac₀` (here `map_dirac_of_aemeasurable`),
-  `Measure.map_dirac` without `[MeasurableSingletonClass β]`.
+Under review (Etienne Marion). Contains, among others, `dirac_apply₀` (`NullMeasurableSet s
+(dirac a)`), `Measure.map_dirac₀` (here `map_dirac_of_aemeasurable`), `map_dirac` without
+`[MeasurableSingletonClass β]`, `ae_dirac_eq' (ha : MeasurableSet {a})`, `aemeasurable_dirac'`,
+`nullMeasurableSet_dirac'`, `mem_ae_dirac_iff₀`, `restrict_dirac₀`, the Bernoulli/Binomial
+clean-up. Naming convention there (Etienne): `₀` for `NullMeasurableSet`/`AEMeasurable`, `'`/`''`
+when `MeasurableSingletonClass` is replaced by an explicit `MeasurableSet {a}`.
+Note: `NullMeasurableSet {a} (dirac a) ↔ MeasurableSet {a}`.
+
+### PR 0 = #46965, branch `pfaffelh_dirac`, pushed
+
+Depends on #46444 (merged into the branch). After David's review, our duplicates of #46444
+(`map_dirac₀`, `map_dirac`, Bernoulli/Binomial) and `pure_le_ae_dirac` were removed.
 * `GiryMonad.lean`: `dirac_bind₀` (here `dirac_bind_of_aemeasurable`); `dirac_bind` via it.
 * `Kernel/Composition/MeasureCompProd.lean`: `dirac_compProd_apply` without
   `[MeasurableSingletonClass α]`, new `dirac_compProd`; `dirac_unit_compProd` is a special case.
 * `Kernel/Composition/MeasureComp.lean`: `compProd_eq_bind_prodMk`.
-* Follow-up for the linter: unused `MeasurableSingletonClass` arguments dropped from
-  `map_bernoulliMeasure` and `map_cast_binomial_eq_sum_dirac`.
+* `Integral/Lebesgue/Countable.lean`: `lintegral_dirac'' (ha : MeasurableSet {a})` (needed in
+  PR 1).
 
 ### PR 1 = new #34138, branch `pfaffelh_MF0`, file `Mathlib/MeasureTheory/Measure/DiscreteMeasure.lean`
 
-Local commit, not yet pushed. Independent of PR 0 (no `map`/`bind`).
+Local commits, not yet pushed (Peter reviews first). Depends on #46444 and PR 0 (no `map`/`bind`).
 * From this file: `discreteMeasure`, `discreteMeasure_apply`, `discreteMeasure_id_apply_singleton`,
   `discreteMeasure_zero`, `dirac_eq_discreteMeasure`, `smul_discreteMeasure`,
   `discreteMeasure_add`, `discreteMeasure_tsum`, `sum_discreteMeasure`, `discreteMeasure_eq_id`,
@@ -75,25 +83,37 @@ Local commit, not yet pushed. Independent of PR 0 (no `map`/`bind`).
   `_add`, `_of_countable` (for `[Countable α] [MeasurableSingletonClass α]`), `_join`;
   `IsDiscreteMeasure.eq_discreteMeasure`, `.ext_iff`, `.apply_eq_tsum`, `.lintegral_eq_tsum`,
   `.isProbabilityMeasure_iff`.
+* Weakened assumptions: everything that needed `[MeasurableSingletonClass α]` in this file now
+  only needs `[MeasurableSingletonClass (NullMeasurableSpace α μ)]` (no `SFinite`), with
+  `μ = discreteMeasure p x` resp. the discrete measure in question: `discreteMeasure_id_apply_singleton`,
+  `lintegral_discreteMeasure`, `discreteMeasure_id_apply_finset`, `_fintype`, and all of
+  `IsDiscreteMeasure.eq_discreteMeasure`, `.ext_iff` (for `μ` and `ν`), `.apply_eq_tsum`,
+  `.lintegral_eq_tsum`, `.isProbabilityMeasure_iff`. Key fact: if `{a}` is null measurable for
+  `discreteMeasure w id`, then its mass is `w a`. `MeasurableSingletonClass α` remains only for
+  `discreteMeasure_id_injective`/`_inj` (counterexample: trivial σ-algebra) and the instance
+  `isDiscreteMeasure_of_countable`.
 * New (not in this file): additivity for arbitrary disjoint unions `discreteMeasure_iUnion`,
   `discreteMeasure_univ_eq_tsum`, `IsDiscreteMeasure.measure_iUnion`; all results of the old
   version of #34138, stated for `discreteMeasure w id`: `discreteMeasure_apply_eq_tsum_indicator`,
   `discreteMeasure_apply_univ`, `discreteMeasure_id_apply`, `_apply_eq_tsum_subtype`,
   `_apply_eq_zero_iff`, `_apply_inter`, `_apply_eq_of_inter_eq`, `_mono`,
   `restrict_discreteMeasure_id`, `discreteMeasure_id_apply_finset`, `_apply_fintype`,
-  `_injective`, `_inj`.
+  `_injective`, `_inj`; for the weakening: `dirac_absolutelyContinuous_discreteMeasure`,
+  `measurableSet_singleton_of_nullMeasurableSet` (moved from PR 2; general, maybe belongs
+  elsewhere), `measurableSet_singleton_of_discreteMeasure`, `discreteMeasure_id_apply₀`,
+  `IsDiscreteMeasure.apply_eq_tsum₀`.
 * Dropped: `discreteMeasure_single`; the `count` example is only a remark in the docstring;
   the auxiliary lemmas `indicator.mul_indicator_eq`, `Set.PairwiseDisjoint.singleton_subtype'`,
   `Set.PairwiseDisjoint.fiber_subtype` of the old version.
 
 ### PR 2, branch `pfaffelh_MF1`, file `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Bind.lean`
 
-Local commit, not yet pushed. Depends on PR 0 and PR 1 (both merged into the branch).
-* `map`/`bind` (formerly planned as part of PR 1): `aemeasurable_dirac_of_discreteMeasure`,
-  `map_discreteMeasure`, `discreteMeasure_eq_map`, `discreteMeasure_bind`, instance
-  `isDiscreteMeasure_map`, lemma `isDiscreteMeasure_bind`.
-* Countable criterion: `measurableSet_of_countable_of_singleton`,
-  `measurableSet_singleton_of_nullMeasurableSet`, `aemeasurable_of_countable`,
+Local commits, not yet pushed. Depends on PR 1 (and through it on PR 0 and #46444; uses
+`Measure.map_dirac₀` from #46444 and `dirac_bind₀` from PR 0).
+* `map`/`bind`: `aemeasurable_dirac_of_discreteMeasure`, `map_discreteMeasure`,
+  `discreteMeasure_eq_map`, `discreteMeasure_bind`, instance `isDiscreteMeasure_map`, lemma
+  `isDiscreteMeasure_bind`.
+* Countable criterion: `measurableSet_of_countable_of_singleton`, `aemeasurable_of_countable`,
   `nullMeasurableSet_of_countable`, `eq_discreteMeasure_of_countable`,
   `isDiscreteMeasure_of_measure_compl_eq_zero` (here `isDiscreteMeasure_of_countable`),
   `sFinite_of_countable`, `measurableSingletonClass_nullMeasurableSpace_of_countable`;
@@ -126,12 +146,22 @@ Depends on PR 0 and PR 1; the kernel-free part on PR 2. Section `compProd`/`bind
 ### Dependencies
 
 ```
-PR 0 (#46965) ─────────────┐
-                           ├──► PR 2 ──► PR 3 (integral_eq_tsum, map_of_countable_range)
-PR 1 (#34138) ─────────────┤      │
-                           │      └──► PR 4 (kernel-free part)
-                           └──► PR 3 (instances), PR 4 (with PR 0)
+#46444 ──► PR 0 (#46965) ──► PR 1 (#34138) ──► PR 2 ──► PR 3 (integral_eq_tsum, map_of_countable_range)
+                                  │               └──► PR 4 (kernel-free part)
+                                  └──► PR 3 (instances), PR 4
 ```
+
+### Related open Mathlib PRs (checked 2026-12-05)
+
+* #46444 (Ledvinka): see above; PR 0 builds on it.
+* #42821 (Etienne Marion): deprecate `PMF`; preferred spelling `Measure.sum` + `dirac` (as for
+  `poissonMeasure`, `geometricMeasure`). Our `discreteMeasure` is exactly this spelling, so the
+  PR 1 description can point to it.
+* #46492 (Ledvinka): `AEMeasurable.of_measureSum` (`AEMeasurable f (sum μ) → AEMeasurable f (μ i)`
+  without countability). `aemeasurable_dirac_of_discreteMeasure` in PR 2 is a special case
+  (currently proved via `dirac_absolutelyContinuous_discreteMeasure`).
+* #37794, #45987, #46232 (Etienne Marion): Bernoulli/binomial lemmas; relevant for PR 3.
+* #42735: `PMF` monad defeq clean-up; obsolete if `PMF` is deprecated.
 
 ### Not in the PRs
 
@@ -164,7 +194,7 @@ lemma discreteMeasure_apply {s : Set α} (hs : MeasurableSet s) :
     discreteMeasure p x s = ∑' i, p i * dirac (x i) s := by
   simp [discreteMeasure, Measure.sum_apply _ hs]
 
--- PR 1
+-- PR 1 (with `[MeasurableSingletonClass (NullMeasurableSpace α (discreteMeasure w id))]`)
 @[simp]
 lemma discreteMeasure_id_apply_singleton [MeasurableSingletonClass α] (p : α → ℝ≥0∞) (a : α) :
     discreteMeasure p id {a} = p a :=
@@ -226,24 +256,16 @@ lemma discreteMeasure_eq_id (p : ι → ℝ≥0∞) (x : ι → α) :
   refine tsum_congr fun i ↦ ?_
   simp [i.2]
 
-/-! ### General `dirac` lemmas (to be moved to Mathlib)
+/-! ### General `dirac` lemmas
 
-The next three lemmas do not involve `discreteMeasure`; in the PR they belong upstream:
-
-* `eq_of_ae_eq_dirac` → `Mathlib/MeasureTheory/Measure/Dirac/Basic.lean`, after `ae_eq_dirac`
-  (section with `mem_ae_dirac_iff`, `ae_dirac_iff`, `ae_dirac_eq`). Mathlib has only versions
-  with measurability (`ae_dirac_iff` needs `MeasurableSet {x | p x}`, `ae_eq_dirac` needs
-  `MeasurableSingletonClass α`). Possibly more general there:
-  `Filter.Eventually.self_of_ae_dirac : (∀ᵐ x ∂dirac a, p x) → p a`, or `pure a ≤ ae (dirac a)`,
-  both without any measurability; `eq_of_ae_eq_dirac` is then the special case `p x := f x = g x`.
-* `map_dirac_of_aemeasurable` → same file, next to `map_dirac'` (which needs `Measurable f`)
-  and `Measure.map_dirac` (which needs `MeasurableSingletonClass` on `α` and `β`).
-  Checked (Mathlib of 2026-11-18): no `AEMeasurable` version exists, `exact?` finds none.
-* `dirac_bind_of_aemeasurable` → `Mathlib/MeasureTheory/Measure/GiryMonad.lean`, next to
-  `dirac_bind` (which needs `Measurable f`).
+These do not involve `discreteMeasure`. Status in Mathlib:
+* `eq_of_ae_eq_dirac`: dropped. It was `pure_le_ae_dirac` in PR 0, needed only for our proof of
+  `map_dirac₀`, which now comes from #46444.
+* `map_dirac_of_aemeasurable`: is `Measure.map_dirac₀` in #46444 (David Ledvinka).
+* `dirac_bind_of_aemeasurable`: is `dirac_bind₀` in PR 0 (`GiryMonad.lean`).
 -/
 
--- PR 0 (as `pure_le_ae_dirac`)
+-- dropped (was `pure_le_ae_dirac` in PR 0; not needed since `Measure.map_dirac₀` is in #46444)
 omit [MeasurableSpace β] in
 /-- Two functions that agree `dirac a`-a.e. agree at `a`; no measurability needed. -/
 lemma eq_of_ae_eq_dirac {f g : α → β} {a : α} (h : f =ᵐ[dirac a] g) : f a = g a := by
@@ -252,7 +274,7 @@ lemma eq_of_ae_eq_dirac {f g : α → β} {a : α} (h : f =ᵐ[dirac a] g) : f a
   rw [dirac_apply_of_mem (show a ∈ {b | ¬f b = g b} from hne)] at h0
   exact one_ne_zero h0
 
--- PR 0 (as `Measure.map_dirac₀`)
+-- #46444 (as `Measure.map_dirac₀`), not ours
 lemma map_dirac_of_aemeasurable {g : α → β} {a : α} (hg : AEMeasurable g (dirac a)) :
     (dirac a).map g = dirac (g a) := by
   rw [map_congr hg.ae_eq_mk, map_dirac' hg.measurable_mk, eq_of_ae_eq_dirac hg.ae_eq_mk]
@@ -300,7 +322,7 @@ lemma join_discreteMeasure (p : ι → ℝ≥0∞) (ν : ι → Measure α) :
     join (discreteMeasure p ν) = sum fun i ↦ p i • ν i := by
   simp [discreteMeasure, join_sum, join_smul, join_dirac]
 
--- PR 1
+-- PR 1 (with `[MeasurableSingletonClass (NullMeasurableSpace α (discreteMeasure p x))]`)
 lemma lintegral_discreteMeasure [MeasurableSingletonClass α] (f : α → ℝ≥0∞) :
     ∫⁻ a, f a ∂discreteMeasure p x = ∑' i, p i * f (x i) := by
   simp [discreteMeasure, lintegral_sum_measure]
@@ -411,7 +433,10 @@ instance (r : ℝ≥0) : IsDiscreteMeasure (poissonMeasure r) := ⟨⟨_, rfl⟩
 
 end instances
 
-/-! ## API with `[MeasurableSingletonClass α]` only -/
+/-! ## API with `[MeasurableSingletonClass α]` only
+
+In PR 1 all lemmas of this section only assume `[MeasurableSingletonClass (NullMeasurableSpace α μ)]`
+(and the same for `ν` in `ext_iff`); `SFinite` is not needed. -/
 
 section MeasurableSingletonClass
 
@@ -482,7 +507,7 @@ lemma measurableSet_of_countable_of_singleton (hC : C.Countable)
 lemma ae_mem_of_measure_compl_eq_zero (hμ : μ Cᶜ = 0) : ∀ᵐ a ∂μ, a ∈ C :=
   (measure_eq_zero_iff_ae_notMem.1 hμ).mono fun _ h ↦ not_not.1 h
 
--- PR 2
+-- PR 1 (moved from PR 2)
 /-- A null-measurable singleton of positive mass is measurable. -/
 lemma measurableSet_singleton_of_nullMeasurableSet {a : α}
     (h : NullMeasurableSet ({a} : Set α) μ) (ha : μ {a} ≠ 0) : MeasurableSet ({a} : Set α) := by
