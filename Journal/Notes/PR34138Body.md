@@ -14,7 +14,7 @@ This PR contains:
 * If points are null measurable, `[MeasurableSingletonClass (NullMeasurableSpace α μ)]` (no `SFinite` needed): `eq_discreteMeasure`, `ext_iff`, `apply_eq_tsum`, `lintegral_eq_tsum`, `isProbabilityMeasure_iff`. This uses `dirac_apply₀` from #46444 and `lintegral_dirac''` from #46965.
 * A general lemma in `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero`, a null measurable singleton of positive mass is measurable.
 
-`map` and `bind` of discrete measures follow in a separate PR.
+`map` and `bind` of discrete measures follow in #47029.
 
 - [ ] depends on: #46444
 - [ ] depends on: #46965
