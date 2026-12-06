@@ -74,6 +74,7 @@ Depends on #46444 (merged into the branch). After David's review, our duplicates
 ### PR 1 = new #34138, branch `pfaffelh_MF0`, file `Mathlib/MeasureTheory/Measure/DiscreteMeasure.lean`
 
 Local commits, not yet pushed (Peter reviews first). Depends on #46444 and PR 0 (no `map`/`bind`).
+PR description (title/body for #34138): `Journal/Notes/PR34138Body.md`.
 * From this file: `discreteMeasure`, `discreteMeasure_apply`, `discreteMeasure_id_apply_singleton`,
   `discreteMeasure_zero`, `dirac_eq_discreteMeasure`, `discreteMeasure_smul`,
   `discreteMeasure_add`, `discreteMeasure_tsum`, `sum_discreteMeasure`, `discreteMeasure_eq_id`,
