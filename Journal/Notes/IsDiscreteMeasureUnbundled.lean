@@ -116,8 +116,7 @@ Later changes to `DiscreteMeasure.lean` go into PR 2 (Peter's decision), so PR 1
 
 ### PR 2, branch `pfaffelh_MF1`, file `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Bind.lean`
 
-Local commits, not yet pushed (Peter reviews first; then open as draft). PR description draft:
-`Journal/Notes/PR2Body.md`. Depends on PR 1 (and through it on PR 0 and #46444; uses
+Draft PR #47029 (opened 2026-12-06). PR description: `Journal/Notes/PR2Body.md`. Depends on PR 1 (and through it on PR 0 and #46444; uses
 `Measure.map_dirac₀` from #46444 and `dirac_bind₀` from PR 0).
 * `map`/`bind`: `aemeasurable_dirac_of_discreteMeasure`, `map_discreteMeasure`,
   `discreteMeasure_eq_map`, `discreteMeasure_bind`, instance `isDiscreteMeasure_map`, lemma
