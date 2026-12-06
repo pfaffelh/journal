@@ -103,8 +103,10 @@ Local commits, not yet pushed (Peter reviews first). Depends on #46444 and PR 0 
   `_apply_eq_zero_iff`, `_apply_inter`, `_apply_eq_of_inter_eq`, `_mono`,
   `restrict_discreteMeasure_id`, `discreteMeasure_id_apply_finset`, `_apply_fintype`,
   `_injective`, `_inj`; for the weakening: `dirac_absolutelyContinuous_discreteMeasure`,
-  `measurableSet_singleton_of_nullMeasurableSet` (moved from PR 2; general, maybe belongs
-  elsewhere), `measurableSet_singleton_of_discreteMeasure`, `discreteMeasure_id_apply₀`,
+  `NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero` (moved from PR 2, formerly
+  `measurableSet_singleton_of_nullMeasurableSet`; general, so it goes to
+  `Mathlib/MeasureTheory/Measure/NullMeasurable.lean` after `exists_measurable_subset_ae_eq`),
+  `measurableSet_singleton_of_discreteMeasure`, `discreteMeasure_id_apply₀`,
   `IsDiscreteMeasure.apply_eq_tsum₀`.
 * Dropped: `discreteMeasure_single`; the `count` example is only a remark in the docstring;
   the auxiliary lemmas `indicator.mul_indicator_eq`, `Set.PairwiseDisjoint.singleton_subtype'`,
@@ -511,9 +513,9 @@ lemma measurableSet_of_countable_of_singleton (hC : C.Countable)
 lemma ae_mem_of_measure_compl_eq_zero (hμ : μ Cᶜ = 0) : ∀ᵐ a ∂μ, a ∈ C :=
   (measure_eq_zero_iff_ae_notMem.1 hμ).mono fun _ h ↦ not_not.1 h
 
--- PR 1 (moved from PR 2)
-/-- A null-measurable singleton of positive mass is measurable. -/
-lemma measurableSet_singleton_of_nullMeasurableSet {a : α}
+-- PR 1 (moved from PR 2), Mathlib file `MeasureTheory/Measure/NullMeasurable.lean`
+/-- A null measurable singleton of positive mass is measurable. -/
+lemma _root_.MeasureTheory.NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero {a : α}
     (h : NullMeasurableSet ({a} : Set α) μ) (ha : μ {a} ≠ 0) : MeasurableSet ({a} : Set α) := by
   obtain ⟨t, hts, ht, hae⟩ := h.exists_measurable_subset_ae_eq
   rcases subset_singleton_iff_eq.1 hts with rfl | rfl
@@ -596,7 +598,7 @@ lemma IsDiscreteMeasure.exists_countable :
     countable_meas_pos_of_disjoint_iUnion₀ (As := fun a : α ↦ ({a} : Set α)) hnm
       (fun a b hab ↦ (disjoint_singleton.2 hab).aedisjoint)
   have hCm : ∀ c ∈ C, MeasurableSet ({c} : Set α) := fun c hc ↦
-    measurableSet_singleton_of_nullMeasurableSet (hnm c) (ne_of_gt hc)
+    (hnm c).measurableSet_singleton_of_measure_ne_zero (ne_of_gt hc)
   have hCmeas := measurableSet_of_countable_of_singleton hC hCm
   refine ⟨C, hC, hCm, ?_⟩
   have hle (a : α) : p a ≤ μ {a} := by
