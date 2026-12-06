@@ -7,8 +7,7 @@ This PR builds on #34138 (`Measure.discreteMeasure` and `IsDiscreteMeasure`) and
 This PR contains:
 * `map_discreteMeasure`, `discreteMeasure_bind`: `map` and `bind` of `discreteMeasure p x` along a.e.-measurable maps.
 * `isDiscreteMeasure_map`, `isDiscreteMeasure_bind`: `IsDiscreteMeasure` is preserved by `map` along any map and by `bind` along an a.e.-measurable kernel of discrete measures.
-* `isDiscreteMeasure_sFinite_nullMeasurable_iff`: `[IsDiscreteMeasure μ] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` holds if and only if there is a countable set `C` of measurable points with `μ Cᶜ = 0`.
-* Under these three assumptions, every set is null measurable (`IsDiscreteMeasure.nullMeasurableSet`) and every function is a.e.-measurable (`IsDiscreteMeasure.aemeasurable`). The three assumptions are inherited by `bind`; `map` inherits `IsDiscreteMeasure` and `SFinite` (instances).
+* Under `[IsDiscreteMeasure μ] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` (characterized in #34138 by `isDiscreteMeasure_sFinite_nullMeasurable_iff`), these three assumptions are inherited by `bind`; `map` inherits `IsDiscreteMeasure` and `SFinite` (instances).
 * Monad laws without measurability assumptions: `IsDiscreteMeasure.dirac_bind`, `IsDiscreteMeasure.bind_bind`, `IsDiscreteMeasure.bind_dirac_eq_map`; `bind` of probability measures is a probability measure.
 
 This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
