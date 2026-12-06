@@ -8,9 +8,9 @@ This is the spelling of discrete measures suggested in #42821 (deprecating `PMF`
 The class is unbundled: it implies neither `SFinite μ` nor measurability of points. Later results assume `[SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` where needed.
 
 This PR contains:
-* API for `discreteMeasure` without any assumption on `α`: `smul`, `add`, `tsum`, `sum`, regrouping to `discreteMeasure w id`, `join`, and additivity for arbitrary (not only countable) disjoint unions.
-* All results of the previous version of this PR, now for `discreteMeasure w id` (formerly `w.toMeasure`); most of them no longer need `[MeasurableSingletonClass α]`.
-* Instances: `IsDiscreteMeasure` is closed under `dirac`, `0`, `•`, `+`, `sum` over any index type and `join` of discrete mixtures.
+* `discreteMeasure` (and hence the class `IsDiscreteMeasure`) is closed under `smul`, `add`, `tsum`, `sum`, and `join`. 
+* `discreteMeasure_iUnion`: Additivity for arbitrary (not only countable) disjoint unions.
+* All results of the previous version of this PR are kept, but changed to `discreteMeasure w id` (instead of `w.toMeasure`); most of them no longer need `[MeasurableSingletonClass α]`.
 * If points are null measurable, `[MeasurableSingletonClass (NullMeasurableSpace α μ)]` (no `SFinite` needed): `eq_discreteMeasure`, `ext_iff`, `apply_eq_tsum`, `lintegral_eq_tsum`, `isProbabilityMeasure_iff`. This uses `dirac_apply₀` from #46444 and `lintegral_dirac''` from #46965.
 * A general lemma in `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero`, a null measurable singleton of positive mass is measurable.
 
@@ -23,6 +23,6 @@ Discussion thread on [zulip](https://leanprover.zulipchat.com/#narrow/channel/28
 
 ---
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+🤖 Generated with the help of [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_019Y1CeXLoPSSaqjoRaMR22X
