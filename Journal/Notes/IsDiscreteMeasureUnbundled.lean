@@ -75,7 +75,7 @@ Depends on #46444 (merged into the branch). After David's review, our duplicates
 
 Local commits, not yet pushed (Peter reviews first). Depends on #46444 and PR 0 (no `map`/`bind`).
 * From this file: `discreteMeasure`, `discreteMeasure_apply`, `discreteMeasure_id_apply_singleton`,
-  `discreteMeasure_zero`, `dirac_eq_discreteMeasure`, `smul_discreteMeasure`,
+  `discreteMeasure_zero`, `dirac_eq_discreteMeasure`, `discreteMeasure_smul`,
   `discreteMeasure_add`, `discreteMeasure_tsum`, `sum_discreteMeasure`, `discreteMeasure_eq_id`,
   `join_discreteMeasure`, `lintegral_discreteMeasure`; class `IsDiscreteMeasure` (namespace
   `MeasureTheory`, not `MeasureTheory.Measure`), `IsDiscreteMeasure.exists_eq`; instances, now
@@ -92,6 +92,10 @@ Local commits, not yet pushed (Peter reviews first). Depends on #46444 and PR 0 
   `discreteMeasure w id`, then its mass is `w a`. `MeasurableSingletonClass α` remains only for
   `discreteMeasure_id_injective`/`_inj` (counterexample: trivial σ-algebra) and the instance
   `isDiscreteMeasure_of_countable`.
+* Linearity in the weights is stated in the splitting direction, named after the left-hand side
+  (like `map_add`): `discreteMeasure_smul : discreteMeasure (c • p) x = c • discreteMeasure p x`,
+  `discreteMeasure_add`, `discreteMeasure_tsum`. `sum_discreteMeasure` (combining a sum with
+  different points `x j` into one discrete measure on `ι' × ι`) keeps the combining direction.
 * New (not in this file): additivity for arbitrary disjoint unions `discreteMeasure_iUnion`,
   `discreteMeasure_univ_eq_tsum`, `IsDiscreteMeasure.measure_iUnion`; all results of the old
   version of #34138, stated for `discreteMeasure w id`: `discreteMeasure_apply_eq_tsum_indicator`,
@@ -218,12 +222,12 @@ lemma discreteMeasure_single [DecidableEq ι] (i : ι) (c : ℝ≥0∞) (x : ι 
   simp
 
 -- PR 1
-lemma smul_discreteMeasure (c : ℝ≥0∞) : c • discreteMeasure p x = discreteMeasure (c • p) x := by
+lemma discreteMeasure_smul (c : ℝ≥0∞) : discreteMeasure (c • p) x = c • discreteMeasure p x := by
   ext s hs
   simp [discreteMeasure_apply hs, ← ENNReal.tsum_mul_left, mul_assoc]
 
 -- PR 1
-lemma discreteMeasure_add : discreteMeasure p x + discreteMeasure q x = discreteMeasure (p + q) x := by
+lemma discreteMeasure_add : discreteMeasure (p + q) x = discreteMeasure p x + discreteMeasure q x := by
   ext s hs
   simp [discreteMeasure_apply hs, add_mul, tsum_add]
 
@@ -367,7 +371,7 @@ instance : IsDiscreteMeasure (0 : Measure α) := by
 -- PR 1
 instance (μ : Measure α) [IsDiscreteMeasure μ] (c : ℝ≥0∞) : IsDiscreteMeasure (c • μ) := by
   obtain ⟨p, rfl⟩ := IsDiscreteMeasure.exists_eq μ
-  rw [smul_discreteMeasure]
+  rw [← discreteMeasure_smul]
   infer_instance
 
 -- PR 1
@@ -768,7 +772,7 @@ lemma discreteMeasure_compProd_discreteMeasure [Countable ι] (p : ι → ℝ≥
     discreteMeasure p x ⊗ₘ η =
       discreteMeasure (fun k : ι × κ ↦ p k.1 * q k.1 k.2) fun k ↦ (x k.1, y k.1 k.2) := by
   simp_rw [discreteMeasure_compProd, h,
-    map_discreteMeasure measurable_prodMk_left.aemeasurable, smul_discreteMeasure,
+    map_discreteMeasure measurable_prodMk_left.aemeasurable, ← discreteMeasure_smul,
     sum_discreteMeasure]
   rfl
 
