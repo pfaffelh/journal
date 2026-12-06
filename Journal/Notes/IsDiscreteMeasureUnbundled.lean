@@ -41,7 +41,7 @@ showing the countable condition, and then all three instances follow.
   version `μ.bind fun a ↦ (f a).map (Prod.mk a)` with marginals `μ.bind f` and `μ`.
 * With `[MeasurableSingletonClass α]` only: `lintegral_eq_tsum`, `integral_eq_tsum`, `ext_iff`.
 * With the three instances: all sets are null-measurable, all functions a.e.-measurable, the monad
-  laws hold without measurability side conditions.
+  laws hold for arbitrary, not necessarily measurable, functions and kernels.
 -/
 
 /-!
@@ -712,7 +712,7 @@ instance IsDiscreteMeasure.sFinite_map (g : α → β) : SFinite (μ.map g) := b
 
 end inherit
 
-/-! ## Monad laws without measurability -/
+/-! ## Monad laws for arbitrary functions and kernels -/
 
 section laws
 
