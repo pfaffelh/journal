@@ -17,7 +17,6 @@ In `Bind.lean`:
 
 This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
 
-- [ ] depends on: #46965
 - [ ] depends on: #34138
 
 ---

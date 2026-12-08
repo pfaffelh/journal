@@ -16,7 +16,6 @@ This PR contains:
 
 `map` and `bind` of discrete measures follow in #47029.
 
-- [ ] depends on: #46965
 
 Discussion thread on [zulip](https://leanprover.zulipchat.com/#narrow/channel/287929-mathlib4/topic/PMF.20Refactor.3A.20FunLike.20vs.20Definition.20Change)
 
