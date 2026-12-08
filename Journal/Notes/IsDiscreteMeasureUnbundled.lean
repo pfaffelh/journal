@@ -65,11 +65,12 @@ Note: `NullMeasurableSet {a} (dirac a) ↔ MeasurableSet {a}`.
 Depends on #46444 (merged into the branch). After David's review, our duplicates of #46444
 (`map_dirac₀`, `map_dirac`, Bernoulli/Binomial) and `pure_le_ae_dirac` were removed.
 * `GiryMonad.lean`: `dirac_bind₀` (here `dirac_bind_of_aemeasurable`); `dirac_bind` via it.
-* `Kernel/Composition/MeasureCompProd.lean`: `dirac_compProd_apply` without
-  `[MeasurableSingletonClass α]`, new `dirac_compProd`; `dirac_unit_compProd` is a special case.
+* `Kernel/Composition/MeasureCompProd.lean`: `dirac_compProd` without
+  `[MeasurableSingletonClass α]`, `dirac_compProd_apply₀` (null measurable `s`),
+  `dirac_compProd_apply` without `MeasurableSet s`; `dirac_unit_compProd` is a special case.
 * `Kernel/Composition/MeasureComp.lean`: `compProd_eq_bind_prodMk`.
-* `Integral/Lebesgue/Countable.lean`: `lintegral_dirac'' (ha : MeasurableSet {a})` (needed in
-  PR 1).
+* `Integral/Lebesgue/Countable.lean`: `lintegral_dirac₀ (hf : AEMeasurable f (dirac a))` (needed
+  in PR 1, David's review).
 
 ### PR 1 = new #34138, branch `pfaffelh_MF0`, file `Mathlib/MeasureTheory/Measure/DiscreteMeasure.lean`
 
