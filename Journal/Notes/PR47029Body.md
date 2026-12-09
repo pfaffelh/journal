@@ -2,7 +2,7 @@ Title: feat(MeasureTheory): `map`, `bind` and `join` of discrete measures
 
 ---
 
-This PR builds on #PR2a (discrete measures on countably many measurable points). It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Monad.lean`. It computes `map`, `bind` and `join` of discrete measures and shows that the monad laws for `dirac` and `Measure.bind` hold for arbitrary, not necessarily measurable, functions and kernels, provided the measures involved are discrete, s-finite and have null measurable points. This is what makes `do`-notation on `Measure` usable for discrete probability.
+This PR builds on #47137 (discrete measures on countably many measurable points). It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Monad.lean`. It computes `map`, `bind` and `join` of discrete measures and shows that the monad laws for `dirac` and `Measure.bind` hold for arbitrary, not necessarily measurable, functions and kernels, provided the measures involved are discrete, s-finite and have null measurable points. This is what makes `do`-notation on `Measure` usable for discrete probability.
 
 * `map_discreteMeasure`, `discreteMeasure_bind`: `map` and `bind` of `discreteMeasure p x` along maps that are a.e.-measurable with respect to `discreteMeasure p x`.
 * `join_discreteMeasure`: `join` of a discrete mixture of measures, without any assumption (moved out of #34138, following review).
@@ -12,7 +12,7 @@ This PR builds on #PR2a (discrete measures on countably many measurable points).
 
 This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
 
-- [ ] depends on: #PR2a
+- [ ] depends on: #47137
 
 ---
 

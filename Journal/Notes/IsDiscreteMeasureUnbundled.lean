@@ -77,9 +77,9 @@ Description: `Journal/Notes/PR34138Body.md`.
 * `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero`.
 * Removed after review: `discreteMeasure_univ_eq_tsum`; `join` and `lintegral` (now PR 2a/2b).
 
-### PR 1b, branch `pfaffelh_MF0b` (to be opened): `DiscreteMeasure/Basic.lean`
+### PR 1b, = draft #47136, branch `pfaffelh_MF0b`: `DiscreteMeasure/Basic.lean`
 
-Description: `Journal/Notes/PR1bBody.md`. Depends on PR 1a.
+Description: `Journal/Notes/PR47136Body.md`. Depends on PR 1a.
 * `discreteMeasure_apply_eq_tsum_subtype₀`, `tsum_subtype_le_discreteMeasure_apply` (any `s`),
   `discreteMeasure_iUnion_le₀`, `_iUnion_le`, `_iUnion₀`, `_iUnion` (arbitrary unions),
   `discreteMeasure_apply_eq_tsum_indicator₀`, `_apply_eq_tsum_indicator`, `_apply_univ`.
@@ -90,9 +90,9 @@ Description: `Journal/Notes/PR1bBody.md`. Depends on PR 1a.
   `IsDiscreteMeasure.eq_discreteMeasure`, `.ext_iff`, `.apply_eq_tsum₀`, `.apply_eq_tsum`,
   `.isProbabilityMeasure_iff`.
 
-### PR 2a, branch `pfaffelh_MF_countable` (to be opened): `DiscreteMeasure/Countable.lean`
+### PR 2a, = draft #47137, branch `pfaffelh_MF_countable`: `DiscreteMeasure/Countable.lean`
 
-Description: `Journal/Notes/PR2aBody.md`. Depends on PR 1b. Imports `WithDensity` (for
+Description: `Journal/Notes/PR47137Body.md`. Depends on PR 1b. Imports `WithDensity` (for
 `SFinite (c • μ)`).
 * `measurableSet_of_countable_of_singleton`, `aemeasurable_of_countable`,
   `nullMeasurableSet_of_countable`, `eq_discreteMeasure_of_countable`,
@@ -136,7 +136,7 @@ Depends on PR 1a; the kernel-free part on PR 2b. Section `compProd`/`bindProd`:
 ### Dependencies
 
 ```
-PR 1a (#34138) ──► PR 1b ──► PR 2a ──► PR 2b (#47029) ──► PR 3 (integral_eq_tsum, map_of_countable_range)
+PR 1a (#34138) ──► PR 1b (#47136) ──► PR 2a (#47137) ──► PR 2b (#47029) ──► PR 3 (integral_eq_tsum, map_of_countable_range)
        │                                    └──► PR 4 (kernel-free part)
        └──► PR 3 (instances), PR 4
 ```
