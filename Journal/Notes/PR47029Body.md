@@ -1,0 +1,21 @@
+Title: feat(MeasureTheory): `map`, `bind` and `join` of discrete measures
+
+---
+
+This PR builds on #PR2a (discrete measures on countably many measurable points). It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Monad.lean`. It computes `map`, `bind` and `join` of discrete measures and shows that the monad laws for `dirac` and `Measure.bind` hold for arbitrary, not necessarily measurable, functions and kernels, provided the measures involved are discrete, s-finite and have null measurable points. This is what makes `do`-notation on `Measure` usable for discrete probability.
+
+* `map_discreteMeasure`, `discreteMeasure_bind`: `map` and `bind` of `discreteMeasure p x` along maps that are a.e.-measurable with respect to `discreteMeasure p x`.
+* `join_discreteMeasure`: `join` of a discrete mixture of measures, without any assumption (moved out of #34138, following review).
+* `isDiscreteMeasure_map`, `isDiscreteMeasure_bind`, `isDiscreteMeasure_join`: `IsDiscreteMeasure` is preserved by `map` along any map, by `bind` along an a.e.-measurable kernel of discrete measures, and by `join` of a discrete mixture of discrete measures.
+* Inheritance under `bind` and `map` (instances `IsDiscreteMeasure.bind`, `IsDiscreteMeasure.sFinite_bind`, `IsDiscreteMeasure.measurableSingletonClass_bind`, `IsDiscreteMeasure.sFinite_map`, `IsDiscreteMeasure.isProbabilityMeasure_bind`): for `μ` with `[IsDiscreteMeasure μ] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` (characterized by `isDiscreteMeasure_sFinite_nullMeasurable_iff`), these three assumptions are inherited by `bind`, and `map` inherits `IsDiscreteMeasure` and `SFinite`. `bind` of probability measures is a probability measure, for arbitrary kernels (for `map`, this is already an instance in Mathlib).
+* Monad laws for arbitrary (not necessarily measurable) `f` and `g`, provided the measures involved are discrete, s-finite and have null measurable points: `IsDiscreteMeasure.dirac_bind`, `IsDiscreteMeasure.bind_bind`, `IsDiscreteMeasure.bind_dirac_eq_map`.
+
+This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
+
+- [ ] depends on: #PR2a
+
+---
+
+🤖 Generated with the help of [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_019Y1CeXLoPSSaqjoRaMR22X
