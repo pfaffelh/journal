@@ -77,7 +77,7 @@ Description: `Journal/Notes/PR34138Body.md`.
 * `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_singleton_of_measure_ne_zero`.
 * Removed after review: `discreteMeasure_univ_eq_tsum`; `join` and `lintegral` (now PR 2a/2b).
 
-### PR 1b, = draft #47136, branch `pfaffelh_MF0b`: `DiscreteMeasure/Basic.lean`
+### PR 1b = draft #47136, branch `pfaffelh_MF0b`: `DiscreteMeasure/Basic.lean`
 
 Description: `Journal/Notes/PR47136Body.md`. Depends on PR 1a.
 * `discreteMeasure_apply_eq_tsum_subtype₀`, `tsum_subtype_le_discreteMeasure_apply` (any `s`),
@@ -90,7 +90,7 @@ Description: `Journal/Notes/PR47136Body.md`. Depends on PR 1a.
   `IsDiscreteMeasure.eq_discreteMeasure`, `.ext_iff`, `.apply_eq_tsum₀`, `.apply_eq_tsum`,
   `.isProbabilityMeasure_iff`.
 
-### PR 2a, = draft #47137, branch `pfaffelh_MF_countable`: `DiscreteMeasure/Countable.lean`
+### PR 2a = draft #47137, branch `pfaffelh_MF_countable`: `DiscreteMeasure/Countable.lean`
 
 Description: `Journal/Notes/PR47137Body.md`. Depends on PR 1b. Imports `WithDensity` (for
 `SFinite (c • μ)`).
