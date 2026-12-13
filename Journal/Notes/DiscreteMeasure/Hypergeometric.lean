@@ -11,11 +11,11 @@ import Journal.Notes.DiscreteMeasure.Sequence
 # A multi-color urn
 
 We introduce the model for a multi-color urn, frequently used in discrete probability theory. An
-`urn ι` is parametrised by a `Fintype ι` of colors and a function `card : ι → ℕ` giving the number
+`Urn ι` is parametrised by a `Fintype ι` of colors and a function `card : ι → ℕ` giving the number
 of balls of each color `i : ι`. The individual balls are encoded as the sigma type
 `u.toSet := Σ i : ι, Fin (u.card i)`, so that each ball is a pair `⟨color, index⟩`.
 
-For an urn `u : urn ι`, the Finset `u.draw n : Finset (Finset u.toSet)` collects all draws of `n`
+For an urn `u : Urn ι`, the Finset `u.draw n : Finset (Finset u.toSet)` collects all draws of `n`
 balls without replacement, and `u.result n` (resp. `u.colResult n i`) records the per-color
 configurations where exactly `n i` balls of color `i` have been drawn. We use these to model the
 uniform distribution on draws and read off color statistics.
@@ -25,7 +25,7 @@ uniform distribution on draws and read off color statistics.
 The (multi-color) hypergeometric distribution `hypergeometric u n` describes drawing `n` balls
 without replacement from `u`, with the result given as the function `i ↦ #{ balls of color i in
 the draw}`. The classical two-color case is recovered as `hypergeometricBool_weight` for
-`u : urn Bool`.
+`u : Urn Bool`.
 -/
 
 open MeasureTheory DiscreteMeasure ProbabilityTheory Measure Function Finset
@@ -40,112 +40,112 @@ section urn
 
 /-- An urn is a finite collection of balls of various colors. The colors are from a finite
 type `ι`, and `card i` gives the number of balls of color `i`. -/
-structure urn (ι : Type*) [Fintype ι] where
+structure Urn (ι : Type*) [Fintype ι] where
   card : ι → ℕ
 
 variable {ι : Type*} [Fintype ι]
 
 /-- Each ball in the urn is given by the pair `⟨color, index⟩` where `color : ι` is the
 color and `index : Fin (u.card color)` identifies the ball within that color. -/
-@[reducible] def urn.toSet (u : urn ι) : Type _ := Σ i : ι, Fin (u.card i)
+@[reducible] def Urn.toSet (u : Urn ι) : Type _ := Σ i : ι, Fin (u.card i)
 
-instance (u : urn ι) : Fintype u.toSet := Sigma.instFintype
+instance (u : Urn ι) : Fintype u.toSet := Sigma.instFintype
 
 /-- The color of a ball. -/
-def color {u : urn ι} (x : u.toSet) : ι := x.1
+def color {u : Urn ι} (x : u.toSet) : ι := x.1
 
 /-- The total number of balls equals the sum over all colors. -/
-lemma card_toSet (u : urn ι) : Fintype.card u.toSet = ∑ i, u.card i := by
-  unfold urn.toSet
+lemma card_toSet (u : Urn ι) : Fintype.card u.toSet = ∑ i, u.card i := by
+  unfold Urn.toSet
   rw [Fintype.card_sigma]
   simp
 
 /-- The set of `n`-element subsets of the urn (drawing `n` balls without replacement). -/
-def urn.draw (u : urn ι) (n : ℕ) : Finset (Finset u.toSet) :=
+def Urn.draw (u : Urn ι) (n : ℕ) : Finset (Finset u.toSet) :=
   Finset.powersetCard n Finset.univ
 
-lemma urn.draw_mem (u : urn ι) (n : ℕ) (s : Finset u.toSet) : s ∈ u.draw n ↔ #s = n := by simp [urn.draw]
+lemma Urn.draw_mem (u : Urn ι) (n : ℕ) (s : Finset u.toSet) : s ∈ u.draw n ↔ #s = n := by simp [Urn.draw]
 
 /-- The number of `n`-element draws from an urn with `N` balls is `N.choose n`. -/
-lemma draw_card (u : urn ι) (n : ℕ) :
+lemma draw_card (u : Urn ι) (n : ℕ) :
     (u.draw n).card = (∑ i, u.card i).choose n := by
-  rw [urn.draw, Finset.card_powersetCard, Finset.card_univ, card_toSet]
+  rw [Urn.draw, Finset.card_powersetCard, Finset.card_univ, card_toSet]
 
 /-- The set of draws is nonempty when `n` does not exceed the total number of balls. -/
-lemma draw_nonempty (u : urn ι) (n : ℕ) (hn : n ≤ ∑ i, u.card i) :
+lemma draw_nonempty (u : Urn ι) (n : ℕ) (hn : n ≤ ∑ i, u.card i) :
     (u.draw n).Nonempty := by
   rw [← Finset.card_pos, draw_card]
   exact Nat.choose_pos hn
 
-instance (priority := low) draw_nonempty_subtype (u : urn ι) (n : ℕ)
+instance (priority := low) draw_nonempty_subtype (u : Urn ι) (n : ℕ)
     [h : Fact (n ≤ ∑ i, u.card i)] :
     Nonempty ↥(u.draw n) :=
   (draw_nonempty u n h.out).to_subtype
 
 /-- For each color `i`, the set of `n i`-element subsets of balls of color `i`. -/
-def urn.colResult [DecidableEq ι] (u : urn ι) (n : ι → ℕ) (i : ι) : Finset (Finset (Fin (u.card i))) :=
+def Urn.colResult [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) (i : ι) : Finset (Finset (Fin (u.card i))) :=
   Finset.powersetCard (n i) Finset.univ
 
-lemma urn.colResult_mem [DecidableEq ι] (u : urn ι) (n : ι → ℕ) (i : ι) (s :  (Finset (Fin (u.card i)))) : s ∈ urn.colResult u n i ↔ s.card = n i := by
-  simp [urn.colResult]
+lemma Urn.colResult_mem [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) (i : ι) (s :  (Finset (Fin (u.card i)))) : s ∈ Urn.colResult u n i ↔ s.card = n i := by
+  simp [Urn.colResult]
 
 /-- A colored draw: independently choose `n i` balls of each color `i`.
 This is a `piFinset` of per-color draws. -/
-def urn.result [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+def Urn.result [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     Finset (∀ i, Finset (Fin (u.card i))) :=
   Fintype.piFinset (u.colResult n)
 
-lemma urn.result_mem [DecidableEq ι] (u : urn ι) (n : ι → ℕ) (s : (i : ι) → Finset (Fin (u.card i))) : s ∈ urn.result u n ↔ ∀ i, #(s i) = n i := by
-  simp_rw [result, Fintype.mem_piFinset, urn.colResult_mem]
+lemma Urn.result_mem [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) (s : (i : ι) → Finset (Fin (u.card i))) : s ∈ Urn.result u n ↔ ∀ i, #(s i) = n i := by
+  simp_rw [result, Fintype.mem_piFinset, Urn.colResult_mem]
 
 -- Helper: extract balls of a given color from a draw
-private noncomputable def extractColor [DecidableEq ι] {u : urn ι} (d : Finset u.toSet) (i : ι) :
+private noncomputable def extractColor [DecidableEq ι] {u : Urn ι} (d : Finset u.toSet) (i : ι) :
     Finset (Fin (u.card i)) :=
       { j | ⟨i, j⟩ ∈ d}
   --d.preimage (fun j => (⟨i, j⟩ : u.toSet)) (by intro a _ b _ h; cases h; rfl)
 
 -- Helper: reassemble per-color choices into a single draw
-private noncomputable def assembleDraw [DecidableEq ι] {u : urn ι} (f : ∀ i, Finset (Fin (u.card i))) :
+private noncomputable def assembleDraw [DecidableEq ι] {u : Urn ι} (f : ∀ i, Finset (Fin (u.card i))) :
     Finset u.toSet :=
   (Finset.univ (α := ι)).sigma f
 
-private lemma assembleDraw_mem [DecidableEq ι] {u : urn ι} {f : ∀ i, Finset (Fin (u.card i))}
+private lemma assembleDraw_mem [DecidableEq ι] {u : Urn ι} {f : ∀ i, Finset (Fin (u.card i))}
     {x : u.toSet} : x ∈ assembleDraw f ↔ x.2 ∈ f x.1 := by
   simp [assembleDraw]
 
-private lemma extractColor_mem [DecidableEq ι] {u : urn ι} {d : Finset u.toSet}
+private lemma extractColor_mem [DecidableEq ι] {u : Urn ι} {d : Finset u.toSet}
     {i : ι} {j : Fin (u.card i)} : j ∈ extractColor d i ↔ (⟨i, j⟩ : u.toSet) ∈ d := by
   simp [extractColor]
 
-private lemma assembleDraw_extractColor [DecidableEq ι] {u : urn ι} (d : Finset u.toSet) :
+private lemma assembleDraw_extractColor [DecidableEq ι] {u : Urn ι} (d : Finset u.toSet) :
     assembleDraw (extractColor d) = d := by
   ext ⟨i, j⟩
   rw [assembleDraw_mem, extractColor_mem]
 
-private lemma extractColor_assembleDraw [DecidableEq ι] {u : urn ι}
+private lemma extractColor_assembleDraw [DecidableEq ι] {u : Urn ι}
     (f : ∀ i, Finset (Fin (u.card i))) :
     extractColor (assembleDraw f) = f := by
   ext i j
   rw [extractColor_mem, assembleDraw_mem]
 
-lemma extractColor_mem_result [ DecidableEq ι] (u : urn ι) (n : ι → ℕ) (d : Finset u.toSet) (h : ∀ (i : ι), (extractColor d i).card = n i) : extractColor d ∈ urn.result u n := by
-  simp [urn.result, urn.colResult, h]
+lemma extractColor_mem_result [ DecidableEq ι] (u : Urn ι) (n : ι → ℕ) (d : Finset u.toSet) (h : ∀ (i : ι), (extractColor d i).card = n i) : extractColor d ∈ Urn.result u n := by
+  simp [Urn.result, Urn.colResult, h]
 
-noncomputable def urn.result' [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+noncomputable def Urn.result' [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     Finset (Finset u.toSet) :=
   {d : Finset u.toSet | ∀ i, #(extractColor d i) = n i}
 
-def urn.result'_mem [DecidableEq ι] (u : urn ι) (n : ι → ℕ) (d : Finset u.toSet) : d ∈ u.result' n ↔ ∀ i, #(extractColor d i) = n i := by
-  simp [urn.result']
+def Urn.result'_mem [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) (d : Finset u.toSet) : d ∈ u.result' n ↔ ∀ i, #(extractColor d i) = n i := by
+  simp [Urn.result']
 
-lemma urn.result'_mem_draw [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+lemma Urn.result'_mem_draw [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     u.result' n ⊆ u.draw (∑ i, n i) := by
   intro d hd
-  rw [urn.draw_mem, ← assembleDraw_extractColor d, assembleDraw, Finset.card_sigma]
-  exact Finset.sum_congr rfl (fun i _ => (urn.result'_mem u n d).mp hd i)
+  rw [Urn.draw_mem, ← assembleDraw_extractColor d, assembleDraw, Finset.card_sigma]
+  exact Finset.sum_congr rfl (fun i _ => (Urn.result'_mem u n d).mp hd i)
 
 /-
-private lemma count_eq_extractColor_card' [DecidableEq ι] {u : urn ι} (d : Finset u.toSet) (i : ι) :
+private lemma count_eq_extractColor_card' [DecidableEq ι] {u : Urn ι} (d : Finset u.toSet) (i : ι) :
     (d.val.map color).count i = (extractColor d i).card := by
   rw [Multiset.count_map]
   calc
@@ -158,37 +158,37 @@ private lemma count_eq_extractColor_card' [DecidableEq ι] {u : urn ι} (d : Fin
 -/
 
 /-- Bijection between draws with fixed color counts and `result` (the piFinset of per-color choices). -/
-noncomputable def equiv_filter_draw_result [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+noncomputable def equiv_filter_draw_result [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     u.result' n ≃ u.result n where
   toFun := fun ⟨d, hd⟩ =>
     ⟨extractColor d, extractColor_mem_result u n d ((u.result'_mem n d).mp hd)⟩
   invFun := fun ⟨f, hf⟩ =>
-    ⟨assembleDraw f, (urn.result'_mem u n _).mpr (fun i => by
+    ⟨assembleDraw f, (Urn.result'_mem u n _).mpr (fun i => by
       rw [extractColor_assembleDraw]
-      exact (urn.result_mem u n f).mp hf i)⟩
+      exact (Urn.result_mem u n f).mp hf i)⟩
   left_inv := fun ⟨d, _⟩ => Subtype.ext (assembleDraw_extractColor d)
   right_inv := fun ⟨f, _⟩ => Subtype.ext (extractColor_assembleDraw _)
 
 /-- The cardinality version of the bijection. -/
-lemma result'_card_result [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+lemma result'_card_result [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     #(u.result' n) = #(u.result n) := by
   rw [← Fintype.card_coe, Fintype.card_congr (equiv_filter_draw_result u n),
     Fintype.card_coe]
 
 /-- The cardinality of result as given by `(n : ι → ℕ)` is `∏ i, (u.card i).choose (n i)` — immediate from piFinset. -/
-lemma result_card [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+lemma result_card [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     #(u.result n) = ∏ i, (u.card i).choose (n i) := by
-  simp [urn.result, urn.colResult, Fintype.card_piFinset, Finset.card_powersetCard]
+  simp [Urn.result, Urn.colResult, Fintype.card_piFinset, Finset.card_powersetCard]
 
 /-
-private lemma assembleDraw_card [DecidableEq ι] {u : urn ι}
+private lemma assembleDraw_card [DecidableEq ι] {u : Urn ι}
     (f : ∀ i, Finset (Fin (u.card i))) :
     (assembleDraw f).card = ∑ i, (f i).card := by
   rw [assembleDraw, Finset.card_sigma]
 -/
 
 /-- The number of draws with fixed color counts equals `∏ i, (u.card i).choose (n i)`. -/
-lemma result'_card [DecidableEq ι] (u : urn ι) (n : ι → ℕ) :
+lemma result'_card [DecidableEq ι] (u : Urn ι) (n : ι → ℕ) :
     #(u.result' n) =
     ∏ i, (u.card i).choose (n i) := by
   rw [result'_card_result, result_card]
@@ -205,24 +205,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The hypergeometric distribution for drawing `n` balls without replacement from an urn with `u.card i` ι of color `i : ι`, returning
 the number of balls of each color. -/
-noncomputable def hypergeometric (u : urn ι) (n : ℕ)  [Nonempty (u.draw n)] :
+noncomputable def hypergeometric (u : Urn ι) (n : ℕ)  [Nonempty (u.draw n)] :
     DiscreteMeasure (ι → ℕ) :=
   do
     let X ← uniformOfFintype (u.draw n)
     return (fun i => (extractColor X.val i).card)
 
-lemma hypergeometric_eq_map (u : urn ι) (n : ℕ) [Nonempty (u.draw n)] :
+lemma hypergeometric_eq_map (u : Urn ι) (n : ℕ) [Nonempty (u.draw n)] :
     hypergeometric u n =
       map (fun X : ↥(u.draw n) => fun b => (extractColor X.val b).card)
         (uniformOfFintype ↥(u.draw n)) :=
   bind_pure_comp _ _
 
-theorem hypergeometric_hasSum (u : urn ι) (n : ℕ) [Nonempty (u.draw n)] :
+theorem hypergeometric_hasSum (u : Urn ι) (n : ℕ) [Nonempty (u.draw n)] :
     HasSum (hypergeometric u n).weight 1 := by
   rw [hypergeometric_eq_map]
   exact hasSum_map (hasSum_uniformOfFinset (hs := Finset.univ_nonempty)) _
 
-theorem hypergeometric_weight (u : urn ι) (m : ι → ℕ) [Nonempty (u.draw (∑ i, m i))] :
+theorem hypergeometric_weight (u : Urn ι) (m : ι → ℕ) [Nonempty (u.draw (∑ i, m i))] :
     (hypergeometric u (∑ i, m i)).weight m =
     (((∑ i, u.card i).choose (∑ i, m i) : ℝ≥0∞))⁻¹ * ∏ i, (u.card i).choose (m i) := by
   classical
@@ -237,12 +237,12 @@ theorem hypergeometric_weight (u : urn ι) (m : ι → ℕ) [Nonempty (u.draw (�
         Subtype.val_injective.injOn := by
     ext X
     simp only [Set.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff,
-      Finset.mem_preimage, urn.result'_mem, funext_iff]
+      Finset.mem_preimage, Urn.result'_mem, funext_iff]
   rw [h, Finset.card_preimage,
     Finset.filter_eq_self.mpr (fun d hd => ⟨⟨d, u.result'_mem_draw m hd⟩, rfl⟩),
     result'_card, draw_card, mul_comm]
 
-theorem hypergeometricBool_weight (u : urn Bool) (k l : ℕ) [Nonempty ↥(u.draw (k + l))] :
+theorem hypergeometricBool_weight (u : Urn Bool) (k l : ℕ) [Nonempty ↥(u.draw (k + l))] :
     (hypergeometric u (k + l)).weight (cond · k l) =
     (((u.card true + u.card false).choose (k + l) : ℝ≥0∞))⁻¹ * ((u.card true).choose k * (u.card false).choose l) := by
   let m : Bool → ℕ := (cond · k l)
