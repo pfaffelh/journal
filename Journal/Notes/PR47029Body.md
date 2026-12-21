@@ -9,7 +9,7 @@ This PR builds on #47137 (discrete measures on countably many measurable points)
 * `Measure.isDiscrete_map`, `Measure.isDiscrete_bind`, `Measure.isDiscrete_join`: `Measure.IsDiscrete` is preserved by `map` along any map, by `bind` along an a.e.-measurable kernel of discrete measures, and by `join` of a discrete mixture of discrete measures.
 * Inheritance under `bind` and `map` (instances `Measure.IsDiscrete.bind`, `Measure.IsDiscrete.sFinite_bind`, `Measure.IsDiscrete.measurableSingletonClass_bind`, `Measure.IsDiscrete.sFinite_map`, `Measure.IsDiscrete.isProbabilityMeasure_bind`): for `μ` with `[μ.IsDiscrete] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` (characterized by `Measure.isDiscrete_sFinite_nullMeasurable_iff`), these three assumptions are inherited by `bind`, and `map` inherits `Measure.IsDiscrete` and `SFinite`. `bind` of probability measures is a probability measure, for arbitrary kernels (for `map`, this is already an instance in Mathlib).
 * Monad laws for arbitrary (not necessarily measurable) `f` and `g`, provided the measures involved are discrete, s-finite and have null measurable points: `Measure.IsDiscrete.dirac_bind`, `Measure.IsDiscrete.bind_bind`, `Measure.IsDiscrete.bind_dirac_eq_map`.
-* Products: `Measure.isDiscrete_prod` (assuming `[SFinite ν]` for the second factor) and `Measure.isDiscrete_pi` (assuming `σ`-finite factors, as usual for `Measure.pi`).
+* Products: `Measure.isDiscrete_prod` (assuming `[SFinite ν]` for the second factor) and `Measure.isDiscrete_pi` (assuming `σ`-finite factors, as usual for `Measure.pi`). Hence also convolutions `Measure.isDiscrete_mconv`, `Measure.isDiscrete_conv`.
 
 This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
 
