@@ -1,14 +1,15 @@
-Title: feat(MeasureTheory): `map`, `bind` and `join` of discrete measures
+Title: feat(MeasureTheory): `map`, `bind`, `join` and products of discrete measures
 
 ---
 
 This PR builds on #47137 (discrete measures on countably many measurable points). It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Monad.lean`. It computes `map`, `bind` and `join` of discrete measures and shows that the monad laws for `dirac` and `Measure.bind` hold for arbitrary, not necessarily measurable, functions and kernels, provided the measures involved are discrete, s-finite and have null measurable points. This is what makes `do`-notation on `Measure` usable for discrete probability.
 
-* `map_discreteMeasure`, `discreteMeasure_bind`: `map` and `bind` of `discreteMeasure p x` along maps that are a.e.-measurable with respect to `discreteMeasure p x`.
-* `join_discreteMeasure`: `join` of a discrete mixture of measures, without any assumption (moved out of #34138, following review).
+* `map_discrete`, `discrete_bind`: `map` and `bind` of `discrete p x` along maps that are a.e.-measurable with respect to `discrete p x`.
+* `join_discrete`: `join` of a discrete mixture of measures, without any assumption (moved out of #34138, following review).
 * `Measure.isDiscrete_map`, `Measure.isDiscrete_bind`, `Measure.isDiscrete_join`: `Measure.IsDiscrete` is preserved by `map` along any map, by `bind` along an a.e.-measurable kernel of discrete measures, and by `join` of a discrete mixture of discrete measures.
 * Inheritance under `bind` and `map` (instances `Measure.IsDiscrete.bind`, `Measure.IsDiscrete.sFinite_bind`, `Measure.IsDiscrete.measurableSingletonClass_bind`, `Measure.IsDiscrete.sFinite_map`, `Measure.IsDiscrete.isProbabilityMeasure_bind`): for `μ` with `[μ.IsDiscrete] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` (characterized by `Measure.isDiscrete_sFinite_nullMeasurable_iff`), these three assumptions are inherited by `bind`, and `map` inherits `Measure.IsDiscrete` and `SFinite`. `bind` of probability measures is a probability measure, for arbitrary kernels (for `map`, this is already an instance in Mathlib).
 * Monad laws for arbitrary (not necessarily measurable) `f` and `g`, provided the measures involved are discrete, s-finite and have null measurable points: `Measure.IsDiscrete.dirac_bind`, `Measure.IsDiscrete.bind_bind`, `Measure.IsDiscrete.bind_dirac_eq_map`.
+* Products: `Measure.isDiscrete_prod` (assuming `[SFinite ν]` for the second factor) and `Measure.isDiscrete_pi` (assuming `σ`-finite factors, as usual for `Measure.pi`).
 
 This uses `map_dirac₀` from #46444 and `dirac_bind₀` from #46965.
 
