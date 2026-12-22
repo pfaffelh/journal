@@ -8,6 +8,7 @@ This PR builds on #47136. It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure
 * `Measure.isDiscrete_sFinite_nullMeasurable_iff`: `[μ.IsDiscrete] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` holds if and only if there is a countable set `C` of measurable points with `μ Cᶜ = 0`.
 * Under these assumptions, every set is null measurable (`Measure.IsDiscrete.nullMeasurableSet`) and every function is a.e.-measurable (`Measure.IsDiscrete.aemeasurable`).
 * For a measure living on a countable set of measurable points: `measurableSet_of_countable_of_singleton`, `aemeasurable_of_countable`, `nullMeasurableSet_of_countable`, `eq_discrete_of_countable`, `Measure.isDiscrete_of_measure_compl_eq_zero`, `sFinite_of_countable`, `measurableSingletonClass_nullMeasurableSpace_of_countable`.
+* `Measure.sFinite_discrete`: `discrete p x` is s-finite for a countable index type.
 
 In `Mathlib/MeasureTheory/Integral/Lebesgue/Countable.lean` (moved out of #34138, following review):
 * `lintegral_discrete₀`, assuming `AEMeasurable f (discrete p x)`, and `lintegral_discrete`, `Measure.IsDiscrete.lintegral_eq_tsum`, assuming null measurable points (and no measurability of `f`). This uses `lintegral_dirac₀` from #46965.
