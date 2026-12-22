@@ -10,7 +10,7 @@ This PR builds on #47136. It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure
 * For a measure living on a countable set of measurable points: `measurableSet_of_countable_of_singleton`, `aemeasurable_of_countable`, `nullMeasurableSet_of_countable`, `eq_discrete_of_countable`, `Measure.isDiscrete_of_measure_compl_eq_zero`, `sFinite_of_countable`, `measurableSingletonClass_nullMeasurableSpace_of_countable`.
 
 In `Mathlib/MeasureTheory/Integral/Lebesgue/Countable.lean` (moved out of #34138, following review):
-* `lintegral_discrete`, `Measure.IsDiscrete.lintegral_eq_tsum`, assuming null measurable points. This uses `lintegral_dirac₀` from #46965.
+* `lintegral_discrete₀`, assuming `AEMeasurable f (discrete p x)`, and `lintegral_discrete`, `Measure.IsDiscrete.lintegral_eq_tsum`, assuming null measurable points (and no measurability of `f`). This uses `lintegral_dirac₀` from #46965.
 
 In `DiscreteMeasure/Defs.lean`, an implementation note on `MeasurableSingletonClass (NullMeasurableSpace α μ)`.
 
