@@ -6,7 +6,7 @@ Title: feat(MeasureTheory): discrete measures on countably many measurable point
 
 This PR builds on #47136. It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Countable.lean` (importing `WithDensity`, for `SFinite (c • μ)`):
 * `Measure.isDiscrete_sFinite_nullMeasurable_iff`: `[μ.IsDiscrete] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` holds if and only if there is a countable set `C` of measurable points with `μ Cᶜ = 0`.
-* Under these assumptions, every set is null measurable (`Measure.IsDiscrete.nullMeasurableSet`) and every function is a.e.-measurable (`Measure.IsDiscrete.aemeasurable`).
+* Under these assumptions, every set is null measurable (`Measure.IsDiscrete.nullMeasurableSet`) and every function is a.e.-measurable (`Measure.IsDiscrete.aemeasurable`). Hence `Measure.IsDiscrete.apply_eq_tsum` and `Measure.IsDiscrete.measure_iUnion` (additivity for arbitrary disjoint unions) hold for arbitrary sets, without measurability assumptions.
 * For a measure living on a countable set of measurable points: `measurableSet_of_countable_of_singleton`, `aemeasurable_of_countable`, `nullMeasurableSet_of_countable`, `eq_discrete_of_countable`, `Measure.isDiscrete_of_measure_compl_eq_zero`, `sFinite_of_countable`, `measurableSingletonClass_nullMeasurableSpace_of_countable`.
 * `Measure.sFinite_discrete`: `discrete p x` is s-finite for a countable index type.
 
