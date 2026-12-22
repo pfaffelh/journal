@@ -15,7 +15,7 @@ This PR adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Defs.lean`, which on
 * `discrete_apply₀` (null measurable sets) and `discrete_apply` (countable `ι`, arbitrary sets).
 * `Measure.discrete` and `Measure.IsDiscrete` are closed under `smul`, `add`, `tsum` and `sum`; `Measure.IsDiscrete` also under finite sums (`isDiscrete_finsetSum`); the counting measure is discrete (`isDiscrete_count`); `discrete_single`, `dirac_eq_discrete`.
 * `discrete_eq_discrete_id`: regrouping along the fibres of `x`, every `discrete p x` is of the form `discrete w id`, hence discrete.
-* `measurableSet_singleton_of_discrete`: if points are null measurable, every point of positive weight is measurable. This uses a general lemma in `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_of_measure_singleton_ne_zero`, a null measurable set all of whose points have positive mass is measurable.
+* `measurableSet_singleton_of_discrete`: a null measurable point of positive weight is measurable. This uses a general lemma in `NullMeasurable.lean`: `NullMeasurableSet.measurableSet_of_measure_singleton_ne_zero`, a null measurable set all of whose points have positive mass is measurable.
 
 Further API follows in separate PRs:
 * #47136: basic properties (subadditivity and additivity for arbitrary unions, the results of the previous version of this PR for `discrete w id`, `ext_iff`, `isProbabilityMeasure_iff`);
