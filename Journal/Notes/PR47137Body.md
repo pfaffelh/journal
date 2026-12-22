@@ -2,6 +2,8 @@ Title: feat(MeasureTheory): discrete measures on countably many measurable point
 
 ---
 
+`Measure.IsDiscrete μ` only says that `μ` is a sum of weighted Dirac measures. To work with such measures in measure theory, one typically also needs `SFinite μ` and null measurable points, `MeasurableSingletonClass (NullMeasurableSpace α μ)`. This PR shows that these three conditions together are equivalent to `μ` living on countably many measurable points. Under them, every set is null measurable and every function is a.e.-measurable, so no measurability assumptions on functions or kernels are needed for `map`, `bind` (#47029) or integrals. The three conditions are independent (counting measure on `ℝ`; `dirac a` for the trivial σ-algebra), so results assume exactly the ones they need instead of a bundled class.
+
 This PR builds on #47136. It adds `Mathlib/MeasureTheory/Measure/DiscreteMeasure/Countable.lean` (importing `WithDensity`, for `SFinite (c • μ)`):
 * `Measure.isDiscrete_sFinite_nullMeasurable_iff`: `[μ.IsDiscrete] [SFinite μ] [MeasurableSingletonClass (NullMeasurableSpace α μ)]` holds if and only if there is a countable set `C` of measurable points with `μ Cᶜ = 0`.
 * Under these assumptions, every set is null measurable (`Measure.IsDiscrete.nullMeasurableSet`) and every function is a.e.-measurable (`Measure.IsDiscrete.aemeasurable`).
