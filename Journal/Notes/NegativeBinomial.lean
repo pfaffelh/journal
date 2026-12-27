@@ -106,4 +106,53 @@ theorem negBinom_formula {p : I} (hp : p ≠ 0) (r k : ℕ) :
       omega
     rw [Finset.sum_congr rfl h, ← Finset.sum_mul, ← Nat.cast_sum, hs, ← add_assoc k r 1]
     ring
+/-! ### Counting trials instead of failures
+
+`geometricMeasure p` and `negBinom p r` count the failures before the first and the `r`-th success.
+The number of trials up to and including this success is larger by `1` and by `r`. -/
+
+/-- The number of trials up to and including the first success. -/
+noncomputable def geometricTrials (p : I) : Measure ℕ := (geometricMeasure p).map (· + 1)
+
+instance (p : I) : IsProbabilityMeasure (geometricTrials p) := by
+  rw [geometricTrials]; infer_instance
+
+lemma geometricTrials_apply_zero (p : I) : geometricTrials p {0} = 0 := by
+  rw [geometricTrials, map_apply .of_discrete (measurableSet_singleton _)]
+  have : (fun x : ℕ ↦ x + 1) ⁻¹' {0} = ∅ := by ext x; simp
+  simp [this]
+
+lemma geometricTrials_apply_succ {p : I} (hp : p ≠ 0) (k : ℕ) :
+    geometricTrials p {k + 1} = ENNReal.ofReal ((1 - p) ^ k * p) := by
+  rw [geometricTrials, map_apply .of_discrete (measurableSet_singleton _)]
+  have : (fun x : ℕ ↦ x + 1) ⁻¹' {k + 1} = {k} := by ext x; simp
+  rw [this, geometricMeasure_singleton hp]
+
+/-- Perform one trial, stop on success, and on failure start again. -/
+theorem geometricTrials_eq_bind_coin {p : I} (hp : p ≠ 0) : geometricTrials p =
+    (coin p).bind fun x ↦ bif x then dirac 1 else (geometricTrials p).map (1 + ·) := by
+  conv_lhs => rw [geometricTrials, geometricMeasure_eq_bind_coin hp]
+  rw [geometricTrials, map_bind']
+  refine bind_congr_fun fun x ↦ ?_
+  cases x
+  · simp only [Bool.cond_false]
+    rw [map_map .of_discrete .of_discrete, map_map .of_discrete .of_discrete]
+    rfl
+  · simp
+
+/-- The number of trials up to and including the `r`-th success. -/
+noncomputable def negBinomTrials (p : I) (r : ℕ) : Measure ℕ := (negBinom p r).map (· + r)
+
+lemma negBinomTrials_zero (p : I) : negBinomTrials p 0 = dirac 0 := by
+  simp [negBinomTrials, negBinom]
+
+theorem negBinomTrials_succ (p : I) (r : ℕ) :
+    negBinomTrials p (r + 1) =
+      do_rand let X ← geometricTrials p; let Y ← negBinomTrials p r; return X + Y := by
+  rw [negBinomTrials, negBinomTrials, geometricTrials, negBinom]
+  rand_norm
+  refine bind_congr_fun fun X ↦ bind_congr_fun fun Y ↦ ?_
+  congr 1
+  omega
+
 end MeasureTheory.Measure
